@@ -65,6 +65,22 @@ describe("OfflineGenerator", () => {
 });
 
 describe("OfflineGenerator content quality", () => {
+  it("asks something new each time a short course returns to a concept", async () => {
+    const concepts = ["Pricing Strategy", "Brand Equity"].map((title) => ({
+      title,
+      whyItMatters: "",
+      excerpt: findExcerpt(notes, title),
+    }));
+    const qs = await gen.writeQuestions({
+      course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
+      concepts,
+      count: 6,
+      types: ["cloze"],
+      styleSample: "",
+    });
+    expect(new Set(qs.map((q) => q.prompt)).size).toBe(6);
+  });
+
   it("never glues the section heading onto option text", async () => {
     const concept = {
       title: "Pricing Strategy",

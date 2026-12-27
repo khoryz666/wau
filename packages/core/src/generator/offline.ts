@@ -103,13 +103,15 @@ export class OfflineGenerator implements Generator {
       const index = i % input.concepts.length;
       const concept = input.concepts[index]!;
       const type = input.types[i % input.types.length]!;
+      // Each return to a concept uses its next fact. Bites use the first one, so start at the second.
+      const variant = 1 + Math.floor(i / input.concepts.length);
       // Distractors are real sentences about other concepts: plausible, but they describe something else.
       const others = input.concepts
         .filter((c) => c.title !== concept.title)
         .map((c) => factsOf(c.excerpt)[0])
         .filter((f): f is string => Boolean(f));
-      if (type === "mcq") out.push(mcqFor(concept, index, others, false, i));
-      else if (type === "cloze") out.push(clozeFor(concept, index, i));
+      if (type === "mcq") out.push(mcqFor(concept, index, others, false, variant));
+      else if (type === "cloze") out.push(clozeFor(concept, index, variant));
       else out.push(shortFor(concept, index, type));
     }
     return out;
