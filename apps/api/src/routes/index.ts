@@ -4,6 +4,7 @@
  * Intent: no business rules here. Every route under /api except auth requires a session, and
  * every service re-checks ownership of the ids it is given (NFR-06).
  */
+import type { HttpBindings } from "@hono/node-server";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -99,8 +100,12 @@ export function apiRoutes(deps: Deps) {
   };
 
   const limit = (c: Context) => {
-    const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-    if (!authLimiter.allow(ip, deps.now().getTime())) {
+    // Anyone can send X-Forwarded-For, so it counts only behind our own proxy, which appends the
+    // real address last. `c.env` holds the Node request; it is missing when tests call the app.
+    const ip = deps.config.trustProxy
+      ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim()
+      : (c.env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress;
+    if (!authLimiter.allow(ip ?? "local", deps.now().getTime())) {
       throw new HttpError(
         429,
         "Too many attempts. Wait ten minutes and try again.",

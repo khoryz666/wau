@@ -2,7 +2,9 @@
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
-import { courseWithMap, fileForm, harness, json, notes, signUp } from "./helpers.js";
+import { isPublicAddress, publicFetch } from "../src/lib/publicFetch.js";
+import { waitForJob } from "../src/services/build.js";
+import { courseWithMap, fileForm, harness, json, notes, signUp, type Harness } from "./helpers.js";
 
 describe("bad input", () => {
   it("explains unreadable files, missing files and impossible dates instead of failing", async () => {
@@ -161,5 +163,66 @@ describe("export", () => {
       "bites/01-助詞.md",
       "bites/02-助詞.md",
     ]);
+  });
+});
+
+describe("rebuilding a map", () => {
+  it("keeps progress and bites for concepts with the same title", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const load = async () =>
+      json(await h.request("GET", `/api/courses/${courseId}`, { cookie })).then((d) =>
+        d.modules.flatMap((m: any) => m.concepts),
+      );
+    const before = await load();
+    const { check } = await json(
+      await h.request("GET", `/api/concepts/${before[0].id}/bite`, { cookie }),
+    );
+    await h.request("POST", `/api/questions/${check.id}/answer`, {
+      cookie,
+      json: { response: "wrong" },
+    });
+    h.deps.db.prepare("UPDATE concepts SET title = 'Dropped' WHERE id = ?").run(before[1].id);
+    const { job } = await json(
+      await h.request("POST", `/api/courses/${courseId}/build`, { cookie }),
+    );
+    await waitForJob(job.id);
+    const after = await load();
+    expect(after.map((c: any) => c.title)).toEqual(before.map((c: any) => c.title));
+    expect(after[0]).toMatchObject({ id: before[0].id, studied: true });
+    expect(after[1].id).not.toBe(before[1].id);
+    expect(h.deps.db.prepare("SELECT COUNT(*) AS n FROM bites").get()).toEqual({ n: 1 });
+  });
+});
+
+describe("addresses", () => {
+  it("only lets a student's AI address point at the public internet", async () => {
+    for (const a of ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.1.1", "0.0.0.0"])
+      expect(isPublicAddress(a, 4)).toBe(false);
+    for (const a of ["::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1", "2002:7f00:1::"])
+      expect(isPublicAddress(a, 6)).toBe(false);
+    expect(isPublicAddress("8.8.8.8", 4)).toBe(true);
+    expect(isPublicAddress("2606:4700::1111", 6)).toBe(true);
+    await expect(publicFetch("http://8.8.8.8/")).rejects.toThrow(/HTTPS/);
+    await expect(publicFetch("https://127.0.0.1/")).rejects.toThrow(/not public/);
+    await expect(publicFetch("https://[::1]/")).rejects.toThrow(/not public/);
+  });
+
+  it("ignores a faked X-Forwarded-For unless a proxy is configured", async () => {
+    const attempt = async (h: Harness, i: number) =>
+      (
+        await h.request("POST", "/api/auth/signin", {
+          json: { email: "x@y.co", password: "nope" },
+          headers: { "x-forwarded-for": `9.9.9.${i}` },
+        })
+      ).status;
+    const direct = harness();
+    for (let i = 0; i < 10; i++) await attempt(direct, i);
+    expect(await attempt(direct, 10)).toBe(429);
+    const proxied = harness();
+    proxied.deps.config.trustProxy = true;
+    for (let i = 0; i < 10; i++) await attempt(proxied, i);
+    expect(await attempt(proxied, 10)).toBe(401);
   });
 });

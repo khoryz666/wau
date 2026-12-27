@@ -99,7 +99,7 @@ NODE_ENV=production WAU_SECRET=$(openssl rand -hex 32) \
 
 One process serves the API and the web app. Serve it over HTTPS: in production the session cookie
 is marked Secure. Set `WAU_SECRET` (used to encrypt saved keys) and keep
-it stable. Back up the SQLite file at `WAU_DB_PATH`. Until a payment gateway is integrated, plans
+it stable. Behind a reverse proxy, also set `WAU_TRUST_PROXY=true`. Back up the SQLite file at `WAU_DB_PATH`. Until a payment gateway is integrated, plans
 are recorded with `POST /api/admin/plan` and the `x-admin-token` header (`WAU_ADMIN_TOKEN`).
 
 ## Code conventions

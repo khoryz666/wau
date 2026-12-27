@@ -8,12 +8,13 @@
  */
 import { OfflineGenerator, type AiMode, type Generator } from "@wau/core";
 import { AiGenerator } from "./ai/aiGenerator.js";
-import type { AiJob, ModelRef } from "./ai/models.js";
+import { parseModelRef, type AiJob, type ModelRef } from "./ai/models.js";
 import { AI_JOBS, modelsFor } from "./ai/registry.js";
 import { loadApiKey } from "./auth/keyVault.js";
-import { hostedAvailable, type Config } from "./config.js";
+import { DEFAULT_MODEL, hostedAvailable, type Config } from "./config.js";
 import type { Db } from "./db/database.js";
 import { newId } from "./lib/ids.js";
+import { publicFetch } from "./lib/publicFetch.js";
 
 export interface Ai {
   generator: Generator;
@@ -60,18 +61,19 @@ export function makeDeps(db: Db, config: Config, now: () => Date = () => new Dat
         const refs = Object.fromEntries(
           AI_JOBS.map((job) => {
             const configured = config.models[job];
+            // Only an Anthropic key can be saved without a model, so the default always fits it.
             const model =
-              own.model ?? (configured.provider === own.provider ? configured.model : null);
-            return [
-              job,
-              { provider: own.provider, model: model ?? configured.model } satisfies ModelRef,
-            ];
+              own.model ??
+              (configured.provider === own.provider ? configured : parseModelRef(DEFAULT_MODEL))
+                .model;
+            return [job, { provider: own.provider, model } satisfies ModelRef];
           }),
         ) as Record<AiJob, ModelRef>;
         const access = {
           provider: own.provider,
           apiKey: own.apiKey,
           baseUrl: own.baseUrl ?? undefined,
+          fetch: config.production ? publicFetch : undefined,
         };
         return {
           generator: new AiGenerator(

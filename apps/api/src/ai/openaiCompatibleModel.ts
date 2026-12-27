@@ -14,6 +14,9 @@ import type { ModelRef, StructuredModel, StructuredRequest, StructuredResult } f
 
 type Fetch = typeof fetch;
 
+/** A course map can take minutes; anything longer means the server has hung. */
+const TIMEOUT_MS = 10 * 60_000;
+
 interface ChatResponse {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -59,6 +62,7 @@ export class OpenAiCompatibleModel implements StructuredModel {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch {
         throw new HttpError(
@@ -87,15 +91,15 @@ export class OpenAiCompatibleModel implements StructuredModel {
       if (!res.ok)
         throw new HttpError(502, "The AI service had a problem. Try again shortly.", "ai_error");
 
-      const data = (await res.json()) as ChatResponse;
-      const text = data.choices?.[0]?.message?.content ?? "";
+      const data = (await res.json().catch(() => null)) as ChatResponse | null;
+      const text = data?.choices?.[0]?.message?.content ?? "";
       const parsed = req.schema.safeParse(parseJson(text));
       if (parsed.success) {
         return {
           data: parsed.data,
           usage: {
-            inputTokens: data.usage?.prompt_tokens ?? 0,
-            outputTokens: data.usage?.completion_tokens ?? 0,
+            inputTokens: data?.usage?.prompt_tokens ?? 0,
+            outputTokens: data?.usage?.completion_tokens ?? 0,
           },
         };
       }

@@ -17,7 +17,7 @@ export function buildModel(ref: ModelRef, access: ProviderAccess): StructuredMod
       return new AnthropicModel(ref, access.apiKey);
     case "openai-compatible":
       if (!access.baseUrl) throw new Error("The openai-compatible provider needs a base URL.");
-      return new OpenAiCompatibleModel(ref, access.apiKey, access.baseUrl);
+      return new OpenAiCompatibleModel(ref, access.apiKey, access.baseUrl, access.fetch);
   }
 }
 

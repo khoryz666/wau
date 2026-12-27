@@ -23,22 +23,20 @@ export const SignInInput = z.object({
   password: z.string(),
 });
 
+const emailTaken = () =>
+  new HttpError(409, "That email already has an account. Sign in instead.", "email_taken");
+
 export async function signUp(deps: Deps, input: z.infer<typeof SignUpInput>): Promise<User> {
   const exists = deps.db.prepare("SELECT 1 FROM users WHERE email = ?").get(input.email);
-  if (exists)
-    throw new HttpError(409, "That email already has an account. Sign in instead.", "email_taken");
+  if (exists) throw emailTaken();
+  const passwordHash = await hashPassword(input.password);
   const id = newId();
-  deps.db
+  const { changes } = deps.db
     .prepare(
-      "INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING",
     )
-    .run(
-      id,
-      input.email,
-      await hashPassword(input.password),
-      input.displayName,
-      deps.now().toISOString(),
-    );
+    .run(id, input.email, passwordHash, input.displayName, deps.now().toISOString());
+  if (changes === 0) throw emailTaken();
   return getUser(deps, id);
 }
 

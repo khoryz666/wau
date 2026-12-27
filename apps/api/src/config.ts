@@ -25,11 +25,13 @@ export interface Config {
   /** Server credentials per provider, for hosted AI. A provider without a key is unavailable. */
   providers: Partial<Record<Provider, ProviderAccess>>;
   adminToken: string;
+  /** True behind a reverse proxy that sets X-Forwarded-For; otherwise the header is ignored. */
+  trustProxy: boolean;
   webDist: string | null;
 }
 
 /** Used for any job whose WAU_AI_* variable is unset. Any provider:model works; see .env.example. */
-const DEFAULT_MODEL = "anthropic:claude-opus-5-6";
+export const DEFAULT_MODEL = "anthropic:claude-opus-5-6";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === "production";
@@ -54,6 +56,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       grade: parseModelRef(env.WAU_AI_GRADE || DEFAULT_MODEL),
     },
     providers: providersFrom(env),
+    trustProxy: env.WAU_TRUST_PROXY === "true",
     adminToken: env.WAU_ADMIN_TOKEN ?? "",
     webDist: env.WAU_WEB_DIST ?? null,
   };

@@ -186,9 +186,7 @@ export function Profile() {
                 </button>
               </div>
               {provider === "openai-compatible" && (
-                <span className="hint">
-                  Any service with an OpenAI-compatible API, including local servers.
-                </span>
+                <span className="hint">Any online service with an OpenAI-compatible API.</span>
               )}
             </div>
             {provider === "openai-compatible" && (

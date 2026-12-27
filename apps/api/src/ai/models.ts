@@ -74,4 +74,6 @@ export interface ProviderAccess {
   apiKey: string;
   /** Required for openai-compatible; ignored by anthropic. */
   baseUrl?: string;
+  /** How to reach baseUrl; the default is the global fetch. */
+  fetch?: typeof fetch;
 }
