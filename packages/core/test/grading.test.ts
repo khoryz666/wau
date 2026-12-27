@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { gradeLocally, levenshtein } from "../src/grading.js";
 
 describe("gradeLocally", () => {
-  const mcq = { type: "mcq" as const, answer: "Penetration", rubric: [], explanation: "Low price wins share." };
+  const mcq = {
+    type: "mcq" as const,
+    answer: "Penetration",
+    rubric: [],
+    explanation: "Low price wins share.",
+  };
 
   it("marks mcq by exact option, ignoring case and punctuation", () => {
     expect(gradeLocally(mcq, "penetration.").score).toBe(1);
@@ -18,7 +23,12 @@ describe("gradeLocally", () => {
   });
 
   it("marks short answers by rubric coverage offline", () => {
-    const short = { type: "short" as const, answer: "", rubric: ["low price", "market share"], explanation: "" };
+    const short = {
+      type: "short" as const,
+      answer: "",
+      rubric: ["low price", "market share"],
+      explanation: "",
+    };
     expect(gradeLocally(short, "A low price helps win market share").score).toBe(1);
     expect(gradeLocally(short, "It is about price").misconception).not.toBeNull();
   });

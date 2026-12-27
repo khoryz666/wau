@@ -26,7 +26,15 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
-export function Empty({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function Empty({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="card empty">
       <h2>{title}</h2>
@@ -48,11 +56,31 @@ export function Toast({ message, onDone }: { message: string; onDone: () => void
   );
 }
 
-export function Meter({ value, good = false, thin = false, label }: { value: number; good?: boolean; thin?: boolean; label?: string }) {
+export function Meter({
+  value,
+  good = false,
+  thin = false,
+  label,
+}: {
+  value: number;
+  good?: boolean;
+  thin?: boolean;
+  label?: string;
+}) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div className={`meter ${thin ? "meter--thin" : ""}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label}>
-      <div className={`meter__fill ${good ? "meter__fill--good" : ""}`} style={{ width: `${pct}%` }} />
+    <div
+      className={`meter ${thin ? "meter--thin" : ""}`}
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-label={label}
+    >
+      <div
+        className={`meter__fill ${good ? "meter__fill--good" : ""}`}
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }

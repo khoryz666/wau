@@ -10,7 +10,14 @@
  * - Submission marks everything, then runs each answer through the same progress and memory
  *   updates as any other answer.
  */
-import { EXAM_FORMAT, normalizeQuestion, type CourseKind, type ExamKind, type QuestionType, type User } from "@wau/core";
+import {
+  EXAM_FORMAT,
+  normalizeQuestion,
+  type CourseKind,
+  type ExamKind,
+  type QuestionType,
+  type User,
+} from "@wau/core";
 import type { Deps } from "../context.js";
 import { publicQuestion, toAttempt, toConcept, toExam, toQuestion } from "../db/rows.js";
 import { badRequest, HttpError, notFound } from "../lib/errors.js";
@@ -26,14 +33,22 @@ const MAX_EXAM_CONCEPTS = 10;
 /** Question mix per course type; repeated in order to reach the question count. */
 function typesFor(kind: CourseKind, exam: ExamKind): QuestionType[] {
   if (kind === "language") return ["mcq", "cloze", "translate", "cloze", "short"];
-  return exam === "quiz" ? ["mcq", "mcq", "short", "mcq", "short"] : ["mcq", "short", "mcq", "short", "mcq"];
+  return exam === "quiz"
+    ? ["mcq", "mcq", "short", "mcq", "short"]
+    : ["mcq", "short", "mcq", "short", "mcq"];
 }
 
 export async function createExam(deps: Deps, user: User, courseId: string, kind: ExamKind) {
   const course = ownedCourse(deps, user.id, courseId);
-  const active = deps.db.prepare("SELECT id FROM exams WHERE course_id = ? AND status = 'in_progress'").get(courseId) as { id: string } | undefined;
+  const active = deps.db
+    .prepare("SELECT id FROM exams WHERE course_id = ? AND status = 'in_progress'")
+    .get(courseId) as { id: string } | undefined;
   if (active) {
-    throw new HttpError(409, "You have an unfinished exam for this course. Resume or abandon it first.", "exam_in_progress");
+    throw new HttpError(
+      409,
+      "You have an unfinished exam for this course. Resume or abandon it first.",
+      "exam_in_progress",
+    );
   }
   const rows = deps.db
     .prepare(
@@ -46,14 +61,21 @@ export async function createExam(deps: Deps, user: User, courseId: string, kind:
 
   // Priority: exam weight, raised for concepts the student has not mastered.
   const ranked = rows
-    .map((r) => ({ concept: toConcept(r), excerpt: r.source_excerpt as string, priority: (r.weight as number) * (1.2 - (r.mastery as number)) }))
+    .map((r) => ({
+      concept: toConcept(r),
+      excerpt: r.source_excerpt as string,
+      priority: (r.weight as number) * (1.2 - (r.mastery as number)),
+    }))
     .sort((a, b) => b.priority - a.priority || a.concept.position - b.concept.position)
     .slice(0, MAX_EXAM_CONCEPTS);
 
   const format = EXAM_FORMAT[kind];
   const ai = deps.aiFor(user.id);
   assertCanSpend(deps, user, kind, ai.mode);
-  const styleSample = sourceTexts(deps, courseId, "past_paper").map((p) => p.text).join("\n\n").slice(0, STYLE_SAMPLE_CHARS);
+  const styleSample = sourceTexts(deps, courseId, "past_paper")
+    .map((p) => p.text)
+    .join("\n\n")
+    .slice(0, STYLE_SAMPLE_CHARS);
   const drafts = await ai.generator.writeQuestions({
     course: courseContext(deps, user.id, course),
     concepts: ranked.map((r) => conceptContext(r.concept, r.excerpt)),
@@ -61,17 +83,29 @@ export async function createExam(deps: Deps, user: User, courseId: string, kind:
     types: typesFor(course.kind, kind),
     styleSample,
   });
-  if (drafts.length === 0) throw new HttpError(502, "No questions came back. Please try again.", "no_questions");
+  if (drafts.length === 0)
+    throw new HttpError(502, "No questions came back. Please try again.", "no_questions");
 
   const examId = newId();
   deps.db.transaction(() => {
     deps.db
-      .prepare("INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)")
-      .run(examId, courseId, kind, format.minutes, deps.now().toISOString(), Math.min(drafts.length, format.questions));
+      .prepare(
+        "INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)",
+      )
+      .run(
+        examId,
+        courseId,
+        kind,
+        format.minutes,
+        deps.now().toISOString(),
+        Math.min(drafts.length, format.questions),
+      );
     drafts.slice(0, format.questions).forEach((d, i) => {
       const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
       const q = insertQuestion(deps, courseId, target.concept.id, normalizeQuestion(d), "exam");
-      deps.db.prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)").run(examId, q.id, i);
+      deps.db
+        .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
+        .run(examId, q.id, i);
     });
   })();
   charge(deps, user, kind, ai.mode);
@@ -80,7 +114,9 @@ export async function createExam(deps: Deps, user: User, courseId: string, kind:
 
 function ownedExam(deps: Deps, userId: string, examId: string) {
   const row = deps.db
-    .prepare("SELECT e.* FROM exams e JOIN courses c ON c.id = e.course_id WHERE e.id = ? AND c.user_id = ?")
+    .prepare(
+      "SELECT e.* FROM exams e JOIN courses c ON c.id = e.course_id WHERE e.id = ? AND c.user_id = ?",
+    )
     .get(examId, userId);
   if (!row) throw notFound("Exam");
   return toExam(row as Record<string, unknown>);
@@ -88,7 +124,9 @@ function ownedExam(deps: Deps, userId: string, examId: string) {
 
 function examItems(deps: Deps, examId: string) {
   return deps.db
-    .prepare("SELECT q.*, i.draft_response FROM exam_items i JOIN questions q ON q.id = i.question_id WHERE i.exam_id = ? ORDER BY i.position")
+    .prepare(
+      "SELECT q.*, i.draft_response FROM exam_items i JOIN questions q ON q.id = i.question_id WHERE i.exam_id = ? ORDER BY i.position",
+    )
     .all(examId) as Record<string, unknown>[];
 }
 
@@ -96,12 +134,23 @@ function examItems(deps: Deps, examId: string) {
 export function getExam(deps: Deps, userId: string, examId: string) {
   const exam = ownedExam(deps, userId, examId);
   const course = ownedCourse(deps, userId, exam.courseId);
-  const items = examItems(deps, examId).map((r) => ({ question: publicQuestion(toQuestion(r)), draft: r.draft_response as string }));
-  const endsAt = new Date(new Date(exam.startedAt).getTime() + exam.durationMin * 60_000).toISOString();
+  const items = examItems(deps, examId).map((r) => ({
+    question: publicQuestion(toQuestion(r)),
+    draft: r.draft_response as string,
+  }));
+  const endsAt = new Date(
+    new Date(exam.startedAt).getTime() + exam.durationMin * 60_000,
+  ).toISOString();
   return { exam, courseTitle: course.title, endsAt, items };
 }
 
-export function saveDraft(deps: Deps, userId: string, examId: string, questionId: string, response: string): void {
+export function saveDraft(
+  deps: Deps,
+  userId: string,
+  examId: string,
+  questionId: string,
+  response: string,
+): void {
   const exam = ownedExam(deps, userId, examId);
   if (exam.status !== "in_progress") throw badRequest("This exam is already finished.");
   const result = deps.db
@@ -110,7 +159,12 @@ export function saveDraft(deps: Deps, userId: string, examId: string, questionId
   if (result.changes === 0) throw notFound("Question in this exam");
 }
 
-export async function submitExam(deps: Deps, user: User, examId: string, answers: Record<string, string> = {}) {
+export async function submitExam(
+  deps: Deps,
+  user: User,
+  examId: string,
+  answers: Record<string, string> = {},
+) {
   const exam = ownedExam(deps, user.id, examId);
   if (exam.status === "submitted") return examResults(deps, user.id, examId);
   if (exam.status === "abandoned") throw badRequest("This exam was abandoned.");
@@ -122,9 +176,19 @@ export async function submitExam(deps: Deps, user: User, examId: string, answers
     items.map(async (r) => {
       const question = toQuestion(r);
       const response = (answers[question.id] ?? (r.draft_response as string) ?? "").slice(0, 5000);
-      const conceptRow = deps.db.prepare("SELECT * FROM concepts WHERE id = ?").get(question.conceptId) as Record<string, unknown>;
+      const conceptRow = deps.db
+        .prepare("SELECT * FROM concepts WHERE id = ?")
+        .get(question.conceptId) as Record<string, unknown>;
       const concept = toConcept(conceptRow);
-      const grade = await gradeOne(deps, user, course, concept, conceptRow.source_excerpt as string, question, response);
+      const grade = await gradeOne(
+        deps,
+        user,
+        course,
+        concept,
+        conceptRow.source_excerpt as string,
+        question,
+        response,
+      );
       return { question, concept, response, grade };
     }),
   );
@@ -154,14 +218,26 @@ export function examResults(deps: Deps, userId: string, examId: string) {
   const course = ownedCourse(deps, userId, exam.courseId);
   const items = examItems(deps, examId).map((r) => {
     const question = toQuestion(r);
-    const attemptRow = deps.db.prepare("SELECT * FROM attempts WHERE exam_id = ? AND question_id = ?").get(examId, question.id);
-    const concept = deps.db.prepare("SELECT title FROM concepts WHERE id = ?").get(question.conceptId) as { title: string };
-    return { question, conceptTitle: concept.title, attempt: attemptRow ? toAttempt(attemptRow as Record<string, unknown>) : null };
+    const attemptRow = deps.db
+      .prepare("SELECT * FROM attempts WHERE exam_id = ? AND question_id = ?")
+      .get(examId, question.id);
+    const concept = deps.db
+      .prepare("SELECT title FROM concepts WHERE id = ?")
+      .get(question.conceptId) as { title: string };
+    return {
+      question,
+      conceptTitle: concept.title,
+      attempt: attemptRow ? toAttempt(attemptRow as Record<string, unknown>) : null,
+    };
   });
   return { exam, courseTitle: course.title, items };
 }
 
 export function listExams(deps: Deps, userId: string, courseId: string) {
   ownedCourse(deps, userId, courseId);
-  return (deps.db.prepare("SELECT * FROM exams WHERE course_id = ? ORDER BY started_at DESC").all(courseId) as Record<string, unknown>[]).map(toExam);
+  return (
+    deps.db
+      .prepare("SELECT * FROM exams WHERE course_id = ? ORDER BY started_at DESC")
+      .all(courseId) as Record<string, unknown>[]
+  ).map(toExam);
 }

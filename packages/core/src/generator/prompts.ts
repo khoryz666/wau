@@ -30,7 +30,9 @@ Never use decorative symbols such as centre dots or emoji. Write in the language
 export function memoryBlock(memory: LearnerMemory): string {
   const parts: string[] = [];
   if (memory.misconceptions.length)
-    parts.push(`Known misconceptions to address:\n${memory.misconceptions.map((m) => `- ${m}`).join("\n")}`);
+    parts.push(
+      `Known misconceptions to address:\n${memory.misconceptions.map((m) => `- ${m}`).join("\n")}`,
+    );
   if (memory.strengths.length)
     parts.push(`Already strong at:\n${memory.strengths.map((m) => `- ${m}`).join("\n")}`);
   if (memory.preferences.length)
@@ -63,7 +65,11 @@ export function conceptBlock(concept: ConceptContext): string {
   return `<concept>\nTitle: ${concept.title}\nWhy it matters: ${concept.whyItMatters}\n<excerpt>\n${concept.excerpt}\n</excerpt>\n</concept>`;
 }
 
-export function bitePrompt(course: CourseContext, concept: ConceptContext, neighbours: string[]): string {
+export function bitePrompt(
+  course: CourseContext,
+  concept: ConceptContext,
+  neighbours: string[],
+): string {
   return `${memoryBlock(course.memory)}
 Course: "${course.title}". Big problem: ${course.bigProblem}
 
@@ -129,7 +135,11 @@ ${explanation}
 Score it from 0 to 10 for accuracy and completeness against the excerpt. List up to 5 missing or wrong points, each in a few words. Give one sentence of feedback that starts with what they got right.`;
 }
 
-export function fixPrompt(course: CourseContext, concept: ConceptContext, misconception: string): string {
+export function fixPrompt(
+  course: CourseContext,
+  concept: ConceptContext,
+  misconception: string,
+): string {
   return `${memoryBlock(course.memory)}
 ${conceptBlock(concept)}
 

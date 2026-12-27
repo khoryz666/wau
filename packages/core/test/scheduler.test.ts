@@ -25,7 +25,8 @@ describe("review", () => {
 
   it("never schedules past half the time left before the exam", () => {
     let p = newProgress("c1");
-    for (let i = 0; i < 6; i++) p = review(p, { correct: true, now, examDate: "2027-01-20T00:00:00Z" });
+    for (let i = 0; i < 6; i++)
+      p = review(p, { correct: true, now, examDate: "2027-01-20T00:00:00Z" });
     expect(p.intervalDays).toBeLessThanOrEqual(5);
   });
 

@@ -16,7 +16,16 @@ export function Wordmark() {
   return (
     <span className="row" style={{ gap: 8 }}>
       <LogoMark size={30} />
-      <span style={{ fontFamily: "var(--font-head)", fontWeight: 800, fontSize: 26, letterSpacing: "-0.04em" }}>wau</span>
+      <span
+        style={{
+          fontFamily: "var(--font-head)",
+          fontWeight: 800,
+          fontSize: 26,
+          letterSpacing: "-0.04em",
+        }}
+      >
+        wau
+      </span>
     </span>
   );
 }

@@ -57,5 +57,9 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
 
 /** Normalise line endings and collapse runs of blank lines, keeping paragraph breaks. */
 function tidy(text: string): string {
-  return text.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }

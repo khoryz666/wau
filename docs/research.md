@@ -18,17 +18,17 @@ Research behind Wau, done December 2026. Each finding ends with the decision it 
 
 ## 2. Learning science
 
-| Technique | Effect size (d) | Source rating |
-|---|---|---|
-| Distributed practice (spacing) | 0.85 | High |
-| Practice testing | 0.74 | High |
-| Elaborative interrogation ("why is this true?") | 0.56 | Moderate |
-| Self-explanation | 0.54 | Moderate |
-| Rereading | 0.47 | Low |
-| Highlighting | 0.44 | Low |
-| Summarization | 0.44 | Low |
+| Technique                                       | Effect size (d) | Source rating |
+| ----------------------------------------------- | --------------- | ------------- |
+| Distributed practice (spacing)                  | 0.85            | High          |
+| Practice testing                                | 0.74            | High          |
+| Elaborative interrogation ("why is this true?") | 0.56            | Moderate      |
+| Self-explanation                                | 0.54            | Moderate      |
+| Rereading                                       | 0.47            | Low           |
+| Highlighting                                    | 0.44            | Low           |
+| Summarization                                   | 0.44            | Low           |
 
-From the meta-analysis of the ten techniques in Dunlosky et al. (2013), [Donoghue & Hattie, 2021](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2021.581216/full). Practice testing *with feedback* consistently beats practice testing alone.
+From the meta-analysis of the ten techniques in Dunlosky et al. (2013), [Donoghue & Hattie, 2021](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2021.581216/full). Practice testing _with feedback_ consistently beats practice testing alone.
 
 Other findings that shape the product:
 
@@ -51,17 +51,17 @@ A second, deeper pass in December 2026 looked specifically for tools that alread
 
 ### 3.1 Who does what
 
-| Product | Mock exams from your past papers | Tracks weak areas | Top-down course structure | Daily plan that decides for you | Makes the student think first | Local price and payments |
-|---|---|---|---|---|---|---|
-| Studocu (60M monthly users, 120k schools) | Timed mocks from your uploads plus its library, MCQ, short answer, essay | Saves attempts and compares results | No | No | No | No, mostly free with ads and premium |
-| AskSia | Yes, accepts past papers, timed and sectioned | Yes, targeted drills | Exam-focused outlines | Recommends what to study next | No | No |
-| Learnd | Yes, writes new questions in your past papers' style | Score per topic | No | No | No | No |
-| ExamTeX | Yes, typeset PDF mock from a past paper | No, self-marked with a key | No | No | No | No |
-| NotebookLM | Short-answer practice exams | No | Mind maps of topics | No | No | Free tier |
-| Gizmo | Quizzes from uploads | Spaced repetition | No | Gamified daily review | Partly (recall before answer) | No, USD 6.99 a week student rate |
-| Quizlet, Knowt | Practice tests from sets | Learn mode adapts | No | No | Partly | No |
-| StudyFetch | Practice tests | Confidence ratings | No | No | No | No, USD 19 a month |
-| ChatGPT Study Mode, Gemini Guided Learning | On request | Within one chat | No | No | Yes, Socratic hints | No |
+| Product                                    | Mock exams from your past papers                                         | Tracks weak areas                   | Top-down course structure | Daily plan that decides for you | Makes the student think first | Local price and payments             |
+| ------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------- | ------------------------- | ------------------------------- | ----------------------------- | ------------------------------------ |
+| Studocu (60M monthly users, 120k schools)  | Timed mocks from your uploads plus its library, MCQ, short answer, essay | Saves attempts and compares results | No                        | No                              | No                            | No, mostly free with ads and premium |
+| AskSia                                     | Yes, accepts past papers, timed and sectioned                            | Yes, targeted drills                | Exam-focused outlines     | Recommends what to study next   | No                            | No                                   |
+| Learnd                                     | Yes, writes new questions in your past papers' style                     | Score per topic                     | No                        | No                              | No                            | No                                   |
+| ExamTeX                                    | Yes, typeset PDF mock from a past paper                                  | No, self-marked with a key          | No                        | No                              | No                            | No                                   |
+| NotebookLM                                 | Short-answer practice exams                                              | No                                  | Mind maps of topics       | No                              | No                            | Free tier                            |
+| Gizmo                                      | Quizzes from uploads                                                     | Spaced repetition                   | No                        | Gamified daily review           | Partly (recall before answer) | No, USD 6.99 a week student rate     |
+| Quizlet, Knowt                             | Practice tests from sets                                                 | Learn mode adapts                   | No                        | No                              | Partly                        | No                                   |
+| StudyFetch                                 | Practice tests                                                           | Confidence ratings                  | No                        | No                              | No                            | No, USD 19 a month                   |
+| ChatGPT Study Mode, Gemini Guided Learning | On request                                                               | Within one chat                     | No                        | No                              | Yes, Socratic hints           | No                                   |
 
 Sources: [Studocu on Tech.eu](https://tech.eu/2026/01/27/how-studocu-is-redefining-exam-prep-with-ai-and-over-50-million-documents/), [Studocu mock exam review](https://uniacco.com/blog/studocu-ai-mock-exam-tool), [AskSia test prep](https://www.asksia.ai/test-prep), [Learnd mock exams](https://www.lrnd.ai/ai-mock-exam-generator/), [ExamTeX](https://examtex.com/turn/past-papers-into-practice-exam), [NotebookLM critique, University of Michigan](https://sites.lsa.umich.edu/learningteachingconsulting/2026/03/12/a-critical-look-at-notebooklm/), [Gizmo pricing](https://frontdeskreview.com/software/ai-study-tools/gizmo.md), [Dupple comparison](https://dupple.com/learn/best-ai-study-tools), [StudyFetch review](https://tldv.io/blog/studyfetch-review/), [Quizlet pricing](https://frontdeskreview.com/software/ai-study-tools/quizlet/), [Knowt pricing](https://www.zemith.com/en/learn/knowt-pricing.md). Claims come from product pages and reviews, not hands-on testing.
 
@@ -105,19 +105,19 @@ Every tool above is a **toolbox**: summarise, chat, flashcards, podcast, quiz. T
 
 Prices per million tokens (input / output), from Anthropic's published list, December 2026:
 
-| Model | Input | Output | Cache read |
-|---|---|---|---|
-| Claude Opus 5.6 | 4.00 | 20.00 | 0.20 |
-| Claude Haiku 5.5 | 0.10 | 0.50 | not used in estimates |
+| Model            | Input | Output | Cache read            |
+| ---------------- | ----- | ------ | --------------------- |
+| Claude Opus 5.6  | 4.00  | 20.00  | 0.20                  |
+| Claude Haiku 5.5 | 0.10  | 0.50   | not used in estimates |
 
 Estimated cost per job with a 40k-token course pack, using prompt caching for the notes:
 
-| Job | Opus 5.6 | Haiku 5.5 |
-|---|---|---|
-| Course map | about 0.25 | about 0.01 |
-| 30 bites | about 0.65 | about 0.02 |
-| One mock exam (20 questions) | about 0.09 | under 0.01 |
-| Grade one written answer | about 0.012 | about 0.0004 |
+| Job                          | Opus 5.6    | Haiku 5.5    |
+| ---------------------------- | ----------- | ------------ |
+| Course map                   | about 0.25  | about 0.01   |
+| 30 bites                     | about 0.65  | about 0.02   |
+| One mock exam (20 questions) | about 0.09  | under 0.01   |
+| Grade one written answer     | about 0.012 | about 0.0004 |
 
 A busy student in one semester (4 courses, 30 mock exams, 300 graded answers) costs about USD 11 on Opus 5.6 and about USD 0.30 on Haiku 5.5. The model choice decides whether hosted AI can be sold at a student price. See [business-model.md](business-model.md).
 

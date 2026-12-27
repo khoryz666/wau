@@ -178,7 +178,9 @@ a {
   gap: 8px;
   text-decoration: none;
   width: 100%;
-  transition: transform 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 .button:active {
   transform: scale(0.98);

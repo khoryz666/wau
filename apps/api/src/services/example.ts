@@ -14,7 +14,8 @@ import { addFile, createCourse } from "./courses.js";
 
 // Same depth from src/services and dist/services: four levels up is the repository root.
 const here = path.dirname(fileURLToPath(import.meta.url));
-const EXAMPLE_DIR = process.env.WAU_EXAMPLES_DIR ?? path.resolve(here, "../../../../examples/marketing");
+const EXAMPLE_DIR =
+  process.env.WAU_EXAMPLES_DIR ?? path.resolve(here, "../../../../examples/marketing");
 
 const FILES = [
   { name: "notes.md", kind: "notes" as const },
@@ -24,9 +25,20 @@ const FILES = [
 
 export async function createExampleCourse(deps: Deps, userId: string): Promise<Course> {
   const examDate = new Date(deps.now().getTime() + 21 * 86_400_000).toISOString().slice(0, 10);
-  const course = createCourse(deps, userId, { title: "Principles of Marketing (sample)", kind: "conceptual", examDate });
+  const course = createCourse(deps, userId, {
+    title: "Principles of Marketing (sample)",
+    kind: "conceptual",
+    examDate,
+  });
   for (const f of FILES) {
-    await addFile(deps, userId, course.id, f.kind, f.name, readFileSync(path.join(EXAMPLE_DIR, f.name)));
+    await addFile(
+      deps,
+      userId,
+      course.id,
+      f.kind,
+      f.name,
+      readFileSync(path.join(EXAMPLE_DIR, f.name)),
+    );
   }
   return course;
 }

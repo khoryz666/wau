@@ -21,8 +21,18 @@ export function Teach() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (bite.loading && !bite.data) return <main className="screen screen--flow"><Loading label="Loading" /></main>;
-  if (!bite.data) return <main className="screen screen--flow"><ErrorNote message={bite.error?.message ?? "Not found."} onRetry={bite.reload} /></main>;
+  if (bite.loading && !bite.data)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Loading" />
+      </main>
+    );
+  if (!bite.data)
+    return (
+      <main className="screen screen--flow">
+        <ErrorNote message={bite.error?.message ?? "Not found."} onRetry={bite.reload} />
+      </main>
+    );
   const { concept, next } = bite.data;
 
   async function check() {
@@ -45,11 +55,21 @@ export function Teach() {
       <p className="muted">Pretend they missed the lecture. Use your own words and one example.</p>
       <label className="field">
         <span className="sr-only">Your explanation</span>
-        <textarea className="textarea" style={{ minHeight: 180 }} value={text} onChange={(e) => setText(e.target.value)} placeholder={`${concept.title} is...`} disabled={Boolean(result)} />
+        <textarea
+          className="textarea"
+          style={{ minHeight: 180 }}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={`${concept.title} is...`}
+          disabled={Boolean(result)}
+        />
       </label>
       {error && <div className="alert">{error}</div>}
       {result && (
-        <div className={`card ${result.score >= 6 ? "card--good" : "card--bad"} stack`} role="status">
+        <div
+          className={`card ${result.score >= 6 ? "card--good" : "card--bad"} stack`}
+          role="status"
+        >
           <div className="spread">
             <h2>{result.score} of 10</h2>
             <span className="small muted">Mastery {Math.round(result.mastery * 100)}%</span>
@@ -72,16 +92,31 @@ export function Teach() {
       )}
       <Dock flow>
         {!result ? (
-          <button type="button" className="button button--primary" disabled={text.trim().length < 20 || busy} onClick={check}>
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={text.trim().length < 20 || busy}
+            onClick={check}
+          >
             {busy ? "Checking" : "Check my explanation"}
             {me?.ai.mode === "hosted" && <span className="button__note">1 credit</span>}
           </button>
         ) : (
           <>
-            <button type="button" className="button button--primary" onClick={() => navigate(next ? `/learn/${next}` : `/courses/${concept.courseId}`)}>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => navigate(next ? `/learn/${next}` : `/courses/${concept.courseId}`)}
+            >
               {next ? "Next bite" : "Back to the map"}
             </button>
-            <button type="button" className="button button--quiet" onClick={() => { setResult(null); }}>
+            <button
+              type="button"
+              className="button button--quiet"
+              onClick={() => {
+                setResult(null);
+              }}
+            >
               Try again
             </button>
           </>

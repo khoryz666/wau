@@ -38,17 +38,29 @@ const TEACHBACK_WEAK = 6;
 
 // ---------- lookups with ownership checks ----------
 
-export function ownedConcept(deps: Deps, userId: string, conceptId: string): { concept: Concept; course: Course; excerpt: string } {
+export function ownedConcept(
+  deps: Deps,
+  userId: string,
+  conceptId: string,
+): { concept: Concept; course: Course; excerpt: string } {
   const row = deps.db
-    .prepare("SELECT k.* FROM concepts k JOIN courses c ON c.id = k.course_id WHERE k.id = ? AND c.user_id = ?")
+    .prepare(
+      "SELECT k.* FROM concepts k JOIN courses c ON c.id = k.course_id WHERE k.id = ? AND c.user_id = ?",
+    )
     .get(conceptId, userId) as Record<string, unknown> | undefined;
   if (!row) throw notFound("Concept");
-  return { concept: toConcept(row), course: ownedCourse(deps, userId, row.course_id as string), excerpt: row.source_excerpt as string };
+  return {
+    concept: toConcept(row),
+    course: ownedCourse(deps, userId, row.course_id as string),
+    excerpt: row.source_excerpt as string,
+  };
 }
 
 export function ownedQuestion(deps: Deps, userId: string, questionId: string): Question {
   const row = deps.db
-    .prepare("SELECT q.* FROM questions q JOIN courses c ON c.id = q.course_id WHERE q.id = ? AND c.user_id = ?")
+    .prepare(
+      "SELECT q.* FROM questions q JOIN courses c ON c.id = q.course_id WHERE q.id = ? AND c.user_id = ?",
+    )
     .get(questionId, userId);
   if (!row) throw notFound("Question");
   return toQuestion(row as Record<string, unknown>);
@@ -58,15 +70,35 @@ export function conceptContext(concept: Concept, excerpt: string): ConceptContex
   return { title: concept.title, whyItMatters: concept.whyItMatters, excerpt };
 }
 
-export function insertQuestion(deps: Deps, courseId: string, conceptId: string, q: QuestionDraft, origin: "bite" | "exam" | "fix"): Question {
+export function insertQuestion(
+  deps: Deps,
+  courseId: string,
+  conceptId: string,
+  q: QuestionDraft,
+  origin: "bite" | "exam" | "fix",
+): Question {
   const id = newId();
   deps.db
     .prepare(
       `INSERT INTO questions (id, course_id, concept_id, type, prompt, options, answer, rubric, explanation, origin, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, courseId, conceptId, q.type, q.prompt, JSON.stringify(q.options), q.answer, JSON.stringify(q.rubric), q.explanation, origin, deps.now().toISOString());
-  return toQuestion(deps.db.prepare("SELECT * FROM questions WHERE id = ?").get(id) as Record<string, unknown>);
+    .run(
+      id,
+      courseId,
+      conceptId,
+      q.type,
+      q.prompt,
+      JSON.stringify(q.options),
+      q.answer,
+      JSON.stringify(q.rubric),
+      q.explanation,
+      origin,
+      deps.now().toISOString(),
+    );
+  return toQuestion(
+    deps.db.prepare("SELECT * FROM questions WHERE id = ?").get(id) as Record<string, unknown>,
+  );
 }
 
 // ---------- bites ----------
@@ -77,23 +109,53 @@ export async function getOrCreateBite(deps: Deps, user: User, conceptId: string)
   if (!bite) {
     const ai = deps.aiFor(user.id);
     assertCanSpend(deps, user, "bite", ai.mode);
-    const neighbours = (deps.db.prepare("SELECT title FROM concepts WHERE course_id = ? AND id != ? ORDER BY position").all(course.id, conceptId) as { title: string }[]).map((r) => r.title);
+    const neighbours = (
+      deps.db
+        .prepare("SELECT title FROM concepts WHERE course_id = ? AND id != ? ORDER BY position")
+        .all(course.id, conceptId) as { title: string }[]
+    ).map((r) => r.title);
     const draft = normalizeBite(
-      await ai.generator.writeBite({ course: courseContext(deps, user.id, course), concept: conceptContext(concept, excerpt), neighbours }),
+      await ai.generator.writeBite({
+        course: courseContext(deps, user.id, course),
+        concept: conceptContext(concept, excerpt),
+        neighbours,
+      }),
     );
     // Another request may have created the bite while this one waited on the AI.
     bite = findBite(deps, conceptId);
     if (!bite) {
-      const check = insertQuestion(deps, course.id, conceptId, { ...draft.check, conceptIndex: 0 }, "bite");
+      const check = insertQuestion(
+        deps,
+        course.id,
+        conceptId,
+        { ...draft.check, conceptIndex: 0 },
+        "bite",
+      );
       deps.db
-        .prepare("INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .run(newId(), conceptId, JSON.stringify(draft.reel), draft.text, JSON.stringify(draft.keyTerms), check.id, deps.now().toISOString());
+        .prepare(
+          "INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          newId(),
+          conceptId,
+          JSON.stringify(draft.reel),
+          draft.text,
+          JSON.stringify(draft.keyTerms),
+          check.id,
+          deps.now().toISOString(),
+        );
       charge(deps, user, "bite", ai.mode);
       bite = findBite(deps, conceptId)!;
     }
   }
   const check = ownedQuestion(deps, user.id, bite.checkQuestionId);
-  return { concept, courseTitle: course.title, bite, check: publicQuestion(check), next: nextConceptId(deps, user.id, concept) };
+  return {
+    concept,
+    courseTitle: course.title,
+    bite,
+    check: publicQuestion(check),
+    next: nextConceptId(deps, user.id, concept),
+  };
 }
 
 function findBite(deps: Deps, conceptId: string): Bite | null {
@@ -124,7 +186,12 @@ export interface AnswerResult extends GradeResult {
 }
 
 /** Mark one answer outside an exam (bite checks, reviews, fix questions) and update progress and memory. */
-export async function answerQuestion(deps: Deps, user: User, questionId: string, response: string): Promise<AnswerResult> {
+export async function answerQuestion(
+  deps: Deps,
+  user: User,
+  questionId: string,
+  response: string,
+): Promise<AnswerResult> {
   const question = ownedQuestion(deps, user.id, questionId);
   const { concept, course, excerpt } = ownedConcept(deps, user.id, question.conceptId);
   const grade = await gradeOne(deps, user, course, concept, excerpt, question, response);
@@ -168,14 +235,46 @@ export function recordAnswer(
     .prepare(
       "INSERT INTO attempts (id, user_id, question_id, exam_id, response, score, correct, feedback, misconception, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-    .run(attemptId, user.id, question.id, examId, response, grade.score, correct ? 1 : 0, grade.feedback, grade.misconception, deps.now().toISOString());
+    .run(
+      attemptId,
+      user.id,
+      question.id,
+      examId,
+      response,
+      grade.score,
+      correct ? 1 : 0,
+      grade.feedback,
+      grade.misconception,
+      deps.now().toISOString(),
+    );
 
-  const target = { userId: user.id, courseId: course.id, conceptId: concept.id, conceptTitle: concept.title, examDate: course.examDate };
+  const target = {
+    userId: user.id,
+    courseId: course.id,
+    conceptId: concept.id,
+    conceptTitle: concept.title,
+    examDate: course.examDate,
+  };
   const progress = recordRecall(deps, target, correct, grade.score);
   if (correct) resolveMisconceptions(deps, user.id, concept.id);
-  else if (grade.misconception) addMemory(deps, user.id, course.id, concept.id, "misconception", `${concept.title}: ${grade.misconception}`);
+  else if (grade.misconception)
+    addMemory(
+      deps,
+      user.id,
+      course.id,
+      concept.id,
+      "misconception",
+      `${concept.title}: ${grade.misconception}`,
+    );
 
-  return { ...grade, attemptId, correct, answer: question.answer, explanation: question.explanation, mastery: progress.mastery };
+  return {
+    ...grade,
+    attemptId,
+    correct,
+    answer: question.answer,
+    explanation: question.explanation,
+    mastery: progress.mastery,
+  };
 }
 
 // ---------- teach-back ----------
@@ -185,15 +284,47 @@ export async function teachBack(deps: Deps, user: User, conceptId: string, expla
   const ai = deps.aiFor(user.id);
   assertCanSpend(deps, user, "teachback", ai.mode);
   const result = normalizeTeachback(
-    await ai.generator.checkTeachback({ course: courseContext(deps, user.id, course), concept: conceptContext(concept, excerpt), explanation }),
+    await ai.generator.checkTeachback({
+      course: courseContext(deps, user.id, course),
+      concept: conceptContext(concept, excerpt),
+      explanation,
+    }),
   );
   charge(deps, user, "teachback", ai.mode);
   deps.db
-    .prepare("INSERT INTO teachbacks (id, user_id, concept_id, explanation, score, missing, feedback, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .run(newId(), user.id, conceptId, explanation, result.score, JSON.stringify(result.missing), result.feedback, deps.now().toISOString());
-  const progress = recordTeachback(deps, { userId: user.id, courseId: course.id, conceptId, conceptTitle: concept.title, examDate: course.examDate }, result.score);
+    .prepare(
+      "INSERT INTO teachbacks (id, user_id, concept_id, explanation, score, missing, feedback, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      newId(),
+      user.id,
+      conceptId,
+      explanation,
+      result.score,
+      JSON.stringify(result.missing),
+      result.feedback,
+      deps.now().toISOString(),
+    );
+  const progress = recordTeachback(
+    deps,
+    {
+      userId: user.id,
+      courseId: course.id,
+      conceptId,
+      conceptTitle: concept.title,
+      examDate: course.examDate,
+    },
+    result.score,
+  );
   if (result.score < TEACHBACK_WEAK && result.missing.length > 0) {
-    addMemory(deps, user.id, course.id, conceptId, "misconception", `${concept.title}: explanation missed ${result.missing.slice(0, 3).join(", ")}.`);
+    addMemory(
+      deps,
+      user.id,
+      course.id,
+      conceptId,
+      "misconception",
+      `${concept.title}: explanation missed ${result.missing.slice(0, 3).join(", ")}.`,
+    );
   }
   return { ...result, mastery: progress.mastery };
 }
@@ -201,17 +332,34 @@ export async function teachBack(deps: Deps, user: User, conceptId: string, expla
 // ---------- fix ----------
 
 export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
-  const row = deps.db.prepare("SELECT * FROM attempts WHERE id = ? AND user_id = ?").get(attemptId, user.id) as Record<string, string> | undefined;
+  const row = deps.db
+    .prepare("SELECT * FROM attempts WHERE id = ? AND user_id = ?")
+    .get(attemptId, user.id) as Record<string, string> | undefined;
   if (!row) throw notFound("Answer");
   const question = ownedQuestion(deps, user.id, row.question_id!);
   const { concept, course, excerpt } = ownedConcept(deps, user.id, question.conceptId);
   const ai = deps.aiFor(user.id);
   assertCanSpend(deps, user, "fix", ai.mode);
   const misconception = row.misconception || `Answered "${row.response}" to: ${question.prompt}`;
-  const fix = await ai.generator.fixMisconception({ course: courseContext(deps, user.id, course), concept: conceptContext(concept, excerpt), misconception });
-  const newQuestion = insertQuestion(deps, course.id, concept.id, normalizeQuestion({ ...fix.question, conceptIndex: 0 }), "fix");
+  const fix = await ai.generator.fixMisconception({
+    course: courseContext(deps, user.id, course),
+    concept: conceptContext(concept, excerpt),
+    misconception,
+  });
+  const newQuestion = insertQuestion(
+    deps,
+    course.id,
+    concept.id,
+    normalizeQuestion({ ...fix.question, conceptIndex: 0 }),
+    "fix",
+  );
   charge(deps, user, "fix", ai.mode);
-  return { conceptId: concept.id, conceptTitle: concept.title, explanation: fix.explanation.trim(), question: publicQuestion(newQuestion) };
+  return {
+    conceptId: concept.id,
+    conceptTitle: concept.title,
+    explanation: fix.explanation.trim(),
+    question: publicQuestion(newQuestion),
+  };
 }
 
 // ---------- review (no AI, no credits: FR-72) ----------
@@ -227,7 +375,11 @@ export function reviewQuestion(deps: Deps, userId: string, conceptId: string) {
     )
     .get(userId, conceptId);
   if (!row) throw notFound("A review question for this concept");
-  return { concept, courseTitle: course.title, question: publicQuestion(toQuestion(row as Record<string, unknown>)) };
+  return {
+    concept,
+    courseTitle: course.title,
+    question: publicQuestion(toQuestion(row as Record<string, unknown>)),
+  };
 }
 
 // ---------- flags (FR-38) ----------

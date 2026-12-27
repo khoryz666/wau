@@ -27,7 +27,15 @@ describe("normalizers", () => {
       reel: [{ headline: long, line: long, visual: "title", items: [] }],
       text: long,
       keyTerms: ["a", "a", "b"],
-      check: { conceptIndex: 0, type: "cloze", prompt: "x _____", options: ["x"], answer: "y", rubric: [], explanation: "" },
+      check: {
+        conceptIndex: 0,
+        type: "cloze",
+        prompt: "x _____",
+        options: ["x"],
+        answer: "y",
+        rubric: [],
+        explanation: "",
+      },
     });
     expect(bite.reel.length).toBe(LIMITS.reelScenesMin);
     expect(bite.reel[0]!.headline.split(" ").length).toBe(LIMITS.headlineWords);

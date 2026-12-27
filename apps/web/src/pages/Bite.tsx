@@ -27,7 +27,9 @@ export function BitePage() {
     <BiteFlow
       key={conceptId}
       conceptId={conceptId}
-      onDone={(next, courseId) => navigate(next ? `/learn/${next}` : `/courses/${courseId}`, { replace: true })}
+      onDone={(next, courseId) =>
+        navigate(next ? `/learn/${next}` : `/courses/${courseId}`, { replace: true })
+      }
     />
   );
 }
@@ -56,12 +58,20 @@ export function BiteFlow({
   const [toast, setToast] = useState("");
   const onReelFinished = useCallback(() => undefined, []);
 
-  if (bite.loading && !bite.data) return <main className="screen screen--flow"><Loading label="Writing your bite. The first time takes a few seconds." /></main>;
+  if (bite.loading && !bite.data)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Writing your bite. The first time takes a few seconds." />
+      </main>
+    );
   if (bite.error || !bite.data) {
     return (
       <main className="screen screen--flow">
         <TopBar fallback="/" close />
-        <ErrorNote message={bite.error?.message ?? "Could not load this bite."} onRetry={bite.reload} />
+        <ErrorNote
+          message={bite.error?.message ?? "Could not load this bite."}
+          onRetry={bite.reload}
+        />
       </main>
     );
   }
@@ -90,7 +100,10 @@ export function BiteFlow({
       {!inSession && <TopBar title={courseTitle} fallback={`/courses/${concept.courseId}`} close />}
       <div className="steps" aria-label={`Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}>
         {STEPS.map((s, i) => (
-          <span key={s} className={`steps__dot ${i <= STEPS.indexOf(step) ? "steps__dot--done" : ""}`} />
+          <span
+            key={s}
+            className={`steps__dot ${i <= STEPS.indexOf(step) ? "steps__dot--done" : ""}`}
+          />
         ))}
       </div>
       <span className="eyebrow">{concept.title}</span>
@@ -103,11 +116,23 @@ export function BiteFlow({
           </div>
           <label className="field">
             <span className="field__label">Your guess</span>
-            <textarea className="textarea" style={{ minHeight: 96 }} value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="One line is enough" />
+            <textarea
+              className="textarea"
+              style={{ minHeight: 96 }}
+              value={guess}
+              onChange={(e) => setGuess(e.target.value)}
+              placeholder="One line is enough"
+            />
           </label>
-          <p className="small muted">A wrong guess still helps. You will remember the answer better.</p>
+          <p className="small muted">
+            A wrong guess still helps. You will remember the answer better.
+          </p>
           <Dock flow>
-            <button type="button" className="button button--primary" onClick={() => setStep("reel")}>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => setStep("reel")}
+            >
               {guess.trim() ? "Show me" : "Skip and show me"}
             </button>
           </Dock>
@@ -118,7 +143,11 @@ export function BiteFlow({
         <>
           <Reel scenes={b.reel} onFinished={onReelFinished} />
           <Dock flow>
-            <button type="button" className="button button--primary" onClick={() => setStep("read")}>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => setStep("read")}
+            >
               Continue
             </button>
           </Dock>
@@ -148,7 +177,11 @@ export function BiteFlow({
           )}
           <p className="small muted">Why it matters: {concept.whyItMatters}</p>
           <Dock flow>
-            <button type="button" className="button button--primary" onClick={() => setStep("check")}>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => setStep("check")}
+            >
               Test yourself
             </button>
           </Dock>
@@ -164,24 +197,42 @@ export function BiteFlow({
           {result && (
             <div className="row" style={{ justifyContent: "space-between" }}>
               {!inSession ? (
-                <Link to={`/teach/${concept.id}`} className="button button--quiet" style={{ width: "auto" }}>
+                <Link
+                  to={`/teach/${concept.id}`}
+                  className="button button--quiet"
+                  style={{ width: "auto" }}
+                >
                   Explain it back
                 </Link>
               ) : (
                 <span />
               )}
-              <button type="button" className="button button--quiet" style={{ width: "auto" }} onClick={flag}>
+              <button
+                type="button"
+                className="button button--quiet"
+                style={{ width: "auto" }}
+                onClick={flag}
+              >
                 <Icon name="flag" size={18} /> Something wrong?
               </button>
             </div>
           )}
           <Dock flow>
             {!result ? (
-              <button type="button" className="button button--primary" disabled={!response.trim() || checking} onClick={submitCheck}>
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={!response.trim() || checking}
+                onClick={submitCheck}
+              >
                 {checking ? "Checking" : "Check"}
               </button>
             ) : (
-              <button type="button" className="button button--primary" onClick={() => onDone(next, concept.courseId, result.correct)}>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => onDone(next, concept.courseId, result.correct)}
+              >
                 {inSession ? "Continue" : next ? "Next bite" : "Back to the map"}
               </button>
             )}

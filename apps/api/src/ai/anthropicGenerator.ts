@@ -161,7 +161,11 @@ export class AnthropicGenerator implements Generator {
       return this.call(model, effort, notes, prompt, schema, attempt + 1);
     }
     if (response.stop_reason === "refusal") {
-      throw new HttpError(502, "Wau could not write this one. Try a different file or concept.", "refused");
+      throw new HttpError(
+        502,
+        "Wau could not write this one. Try a different file or concept.",
+        "refused",
+      );
     }
     if (response.stop_reason !== "end_turn" || !response.parsed_output) {
       throw new HttpError(502, "The AI answer was incomplete. Please try again.", "incomplete");
@@ -176,14 +180,22 @@ function toHttpError(error: unknown): HttpError {
     return new HttpError(502, "The AI key was rejected. Check the key on your profile.", "ai_auth");
   }
   if (error instanceof Anthropic.RateLimitError) {
-    return new HttpError(429, "The AI is busy right now. Try again in a minute.", "ai_rate_limited");
+    return new HttpError(
+      429,
+      "The AI is busy right now. Try again in a minute.",
+      "ai_rate_limited",
+    );
   }
   if (error instanceof Anthropic.BadRequestError) {
     return new HttpError(502, "The AI could not process this request.", "ai_bad_request");
   }
   // APIConnectionError extends APIError, so it must be checked first.
   if (error instanceof Anthropic.APIConnectionError) {
-    return new HttpError(502, "Could not reach the AI service. Check the connection.", "ai_unreachable");
+    return new HttpError(
+      502,
+      "Could not reach the AI service. Check the connection.",
+      "ai_unreachable",
+    );
   }
   if (error instanceof Anthropic.APIError) {
     return new HttpError(502, "The AI service had a problem. Try again shortly.", "ai_error");

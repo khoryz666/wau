@@ -14,27 +14,27 @@ Before launch, run a trademark search for "Wau" in class 9 and 41 with MyIPO. Fa
 
 The mark is a kite split into four facets along its spine and crossbar. The whole kite is the course seen from above. The gold facet is the part you are on now. It is flat, geometric and reads clearly at 16 px.
 
-| File | Use |
-|---|---|
-| `brand/logo-mark.svg` | Mark on light backgrounds |
-| `brand/logo-mark-light.svg` | Mark on dark backgrounds |
-| `brand/logo-full.svg` | Mark with wordmark |
-| `brand/app-icon.svg` | App icon and favicon |
+| File                        | Use                       |
+| --------------------------- | ------------------------- |
+| `brand/logo-mark.svg`       | Mark on light backgrounds |
+| `brand/logo-mark-light.svg` | Mark on dark backgrounds  |
+| `brand/logo-full.svg`       | Mark with wordmark        |
+| `brand/app-icon.svg`        | App icon and favicon      |
 
 Rules: keep clear space equal to one facet around the mark. Never rotate it, outline it or change the gold facet's position.
 
 ## Colour
 
-| Token | Hex | Use |
-|---|---|---|
-| Ink | `#15172E` | Text, primary surfaces |
-| Ink Soft | `#3A3F73` | Secondary marks, focus rings |
-| Paper | `#FAF8F3` | Background |
-| Card | `#FFFFFF` | Raised surfaces |
-| Gold | `#F0A63A` | The one highlight: current item, primary action |
-| Teal | `#1F8A84` | Correct, mastered |
-| Coral | `#D9573F` | Wrong, needs work |
-| Mist | `#E8E6F0` | Lines, empty states |
+| Token    | Hex       | Use                                             |
+| -------- | --------- | ----------------------------------------------- |
+| Ink      | `#15172E` | Text, primary surfaces                          |
+| Ink Soft | `#3A3F73` | Secondary marks, focus rings                    |
+| Paper    | `#FAF8F3` | Background                                      |
+| Card     | `#FFFFFF` | Raised surfaces                                 |
+| Gold     | `#F0A63A` | The one highlight: current item, primary action |
+| Teal     | `#1F8A84` | Correct, mastered                               |
+| Coral    | `#D9573F` | Wrong, needs work                               |
+| Mist     | `#E8E6F0` | Lines, empty states                             |
 
 Gold is used once per screen. If everything is highlighted, nothing is.
 

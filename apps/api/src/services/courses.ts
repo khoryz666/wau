@@ -34,16 +34,24 @@ export const CreateCourseInput = z.object({
     .optional(),
 });
 
-export function createCourse(deps: Deps, userId: string, input: z.infer<typeof CreateCourseInput>): Course {
+export function createCourse(
+  deps: Deps,
+  userId: string,
+  input: z.infer<typeof CreateCourseInput>,
+): Course {
   const id = newId();
   deps.db
-    .prepare("INSERT INTO courses (id, user_id, title, kind, exam_date, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .prepare(
+      "INSERT INTO courses (id, user_id, title, kind, exam_date, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
     .run(id, userId, input.title, input.kind, input.examDate ?? null, deps.now().toISOString());
   return ownedCourse(deps, userId, id);
 }
 
 export function ownedCourse(deps: Deps, userId: string, courseId: string): Course {
-  const row = deps.db.prepare("SELECT * FROM courses WHERE id = ? AND user_id = ?").get(courseId, userId);
+  const row = deps.db
+    .prepare("SELECT * FROM courses WHERE id = ? AND user_id = ?")
+    .get(courseId, userId);
   if (!row) throw notFound("Course");
   return toCourse(row as Record<string, unknown>);
 }
@@ -89,19 +97,39 @@ export interface CourseDetail {
 
 export function courseDetail(deps: Deps, userId: string, courseId: string): CourseDetail {
   const course = ownedCourse(deps, userId, courseId);
-  const files = (deps.db.prepare("SELECT * FROM source_files WHERE course_id = ? ORDER BY created_at").all(courseId) as Record<string, unknown>[]).map(toSourceFile);
+  const files = (
+    deps.db
+      .prepare("SELECT * FROM source_files WHERE course_id = ? ORDER BY created_at")
+      .all(courseId) as Record<string, unknown>[]
+  ).map(toSourceFile);
   const paperCount = paperCountFor(deps, courseId);
   const progress = new Map(
-    (deps.db
-      .prepare("SELECT p.* FROM concept_progress p JOIN concepts k ON k.id = p.concept_id WHERE p.user_id = ? AND k.course_id = ?")
-      .all(userId, courseId) as Record<string, unknown>[])
+    (
+      deps.db
+        .prepare(
+          "SELECT p.* FROM concept_progress p JOIN concepts k ON k.id = p.concept_id WHERE p.user_id = ? AND k.course_id = ?",
+        )
+        .all(userId, courseId) as Record<string, unknown>[]
+    )
       .map(toProgress)
       .map((p: ConceptProgress) => [p.conceptId, p]),
   );
-  const concepts = (deps.db.prepare("SELECT * FROM concepts WHERE course_id = ? ORDER BY position").all(courseId) as Record<string, unknown>[]).map(toConcept);
-  const modules = (deps.db.prepare("SELECT * FROM modules WHERE course_id = ? ORDER BY position").all(courseId) as Record<string, unknown>[]).map(toModule);
-  const jobRow = deps.db.prepare("SELECT * FROM jobs WHERE course_id = ? ORDER BY created_at DESC LIMIT 1").get(courseId);
-  const share = deps.db.prepare("SELECT share_code FROM courses WHERE id = ?").get(courseId) as { share_code: string | null };
+  const concepts = (
+    deps.db
+      .prepare("SELECT * FROM concepts WHERE course_id = ? ORDER BY position")
+      .all(courseId) as Record<string, unknown>[]
+  ).map(toConcept);
+  const modules = (
+    deps.db
+      .prepare("SELECT * FROM modules WHERE course_id = ? ORDER BY position")
+      .all(courseId) as Record<string, unknown>[]
+  ).map(toModule);
+  const jobRow = deps.db
+    .prepare("SELECT * FROM jobs WHERE course_id = ? ORDER BY created_at DESC LIMIT 1")
+    .get(courseId);
+  const share = deps.db.prepare("SELECT share_code FROM courses WHERE id = ?").get(courseId) as {
+    share_code: string | null;
+  };
   return {
     course,
     files,
@@ -146,36 +174,56 @@ export async function addFile(
       "INSERT INTO source_files (id, course_id, kind, filename, text, char_count, page_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .run(id, courseId, kind, filename, text, text.length, pageCount, deps.now().toISOString());
-  return toSourceFile(deps.db.prepare("SELECT * FROM source_files WHERE id = ?").get(id) as Record<string, unknown>);
+  return toSourceFile(
+    deps.db.prepare("SELECT * FROM source_files WHERE id = ?").get(id) as Record<string, unknown>,
+  );
 }
 
 export function removeFile(deps: Deps, userId: string, courseId: string, fileId: string): void {
   ownedCourse(deps, userId, courseId);
-  const result = deps.db.prepare("DELETE FROM source_files WHERE id = ? AND course_id = ?").run(fileId, courseId);
+  const result = deps.db
+    .prepare("DELETE FROM source_files WHERE id = ? AND course_id = ?")
+    .run(fileId, courseId);
   if (result.changes === 0) throw notFound("File");
 }
 
 export function sourceTexts(deps: Deps, courseId: string, kind: SourceKind) {
   return deps.db
-    .prepare("SELECT filename, text FROM source_files WHERE course_id = ? AND kind = ? ORDER BY created_at")
+    .prepare(
+      "SELECT filename, text FROM source_files WHERE course_id = ? AND kind = ? ORDER BY created_at",
+    )
     .all(courseId, kind) as { filename: string; text: string }[];
 }
 
 export function paperCountFor(deps: Deps, courseId: string): number {
   // A course joined from a shared map keeps the paper count it was built with.
-  const own = (deps.db.prepare("SELECT COUNT(*) AS n FROM source_files WHERE course_id = ? AND kind = 'past_paper'").get(courseId) as { n: number }).n;
+  const own = (
+    deps.db
+      .prepare("SELECT COUNT(*) AS n FROM source_files WHERE course_id = ? AND kind = 'past_paper'")
+      .get(courseId) as { n: number }
+  ).n;
   if (own > 0) return own;
-  const max = deps.db.prepare("SELECT MAX(paper_hits) AS m FROM concepts WHERE course_id = ?").get(courseId) as { m: number | null };
+  const max = deps.db
+    .prepare("SELECT MAX(paper_hits) AS m FROM concepts WHERE course_id = ?")
+    .get(courseId) as { m: number | null };
   return max.m ?? 0;
 }
 
 /** Everything a generator needs to know about the course, including the learner memory (FR-62). */
 export function courseContext(deps: Deps, userId: string, course: Course): CourseContext {
-  const notes = sourceTexts(deps, course.id, "notes").map((n) => n.text).join("\n\n");
+  const notes = sourceTexts(deps, course.id, "notes")
+    .map((n) => n.text)
+    .join("\n\n");
   // A joined course has no source files; fall back to the stored concept excerpts.
   const fallback = notes
     ? notes
-    : (deps.db.prepare("SELECT title, source_excerpt FROM concepts WHERE course_id = ? ORDER BY position").all(course.id) as { title: string; source_excerpt: string }[])
+    : (
+        deps.db
+          .prepare(
+            "SELECT title, source_excerpt FROM concepts WHERE course_id = ? ORDER BY position",
+          )
+          .all(course.id) as { title: string; source_excerpt: string }[]
+      )
         .map((c) => c.source_excerpt)
         .join("\n\n");
   return {
@@ -191,9 +239,15 @@ export function courseContext(deps: Deps, userId: string, course: Course): Cours
 
 export function shareCourse(deps: Deps, userId: string, courseId: string): string {
   const course = ownedCourse(deps, userId, courseId);
-  const count = (deps.db.prepare("SELECT COUNT(*) AS n FROM concepts WHERE course_id = ?").get(course.id) as { n: number }).n;
+  const count = (
+    deps.db.prepare("SELECT COUNT(*) AS n FROM concepts WHERE course_id = ?").get(course.id) as {
+      n: number;
+    }
+  ).n;
   if (count === 0) throw badRequest("Build the course map before sharing it.");
-  const existing = deps.db.prepare("SELECT share_code FROM courses WHERE id = ?").get(course.id) as { share_code: string | null };
+  const existing = deps.db
+    .prepare("SELECT share_code FROM courses WHERE id = ?")
+    .get(course.id) as { share_code: string | null };
   if (existing.share_code) return existing.share_code;
   for (let i = 0; i < 5; i++) {
     const code = newShareCode();
@@ -210,7 +264,8 @@ export function shareCourse(deps: Deps, userId: string, courseId: string): strin
 /** Copy a shared map, its bites and questions into a new course for this student. No source files. */
 export function joinSharedCourse(deps: Deps, userId: string, rawCode: string): Course {
   const code = rawCode.trim().toUpperCase();
-  const source = deps.db.prepare("SELECT * FROM courses WHERE share_code = ?").get(code) as Record<string, unknown> | undefined;
+  const source = deps.db.prepare("SELECT * FROM courses WHERE share_code = ?").get(code) as
+    Record<string, unknown> | undefined;
   if (!source) throw notFound("A course with that code");
   const now = deps.now().toISOString();
   const newCourseId = newId();
@@ -219,37 +274,90 @@ export function joinSharedCourse(deps: Deps, userId: string, rawCode: string): C
   db.transaction(() => {
     db.prepare(
       "INSERT INTO courses (id, user_id, title, kind, exam_date, big_problem, shared_from, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run(newCourseId, userId, source.title, source.kind, source.exam_date, source.big_problem, source.id, now);
+    ).run(
+      newCourseId,
+      userId,
+      source.title,
+      source.kind,
+      source.exam_date,
+      source.big_problem,
+      source.id,
+      now,
+    );
 
     const moduleIds = new Map<string, string>();
-    for (const m of db.prepare("SELECT * FROM modules WHERE course_id = ?").all(source.id) as Record<string, unknown>[]) {
+    for (const m of db
+      .prepare("SELECT * FROM modules WHERE course_id = ?")
+      .all(source.id) as Record<string, unknown>[]) {
       const id = newId();
       moduleIds.set(m.id as string, id);
-      db.prepare("INSERT INTO modules (id, course_id, position, title, summary) VALUES (?, ?, ?, ?, ?)").run(id, newCourseId, m.position, m.title, m.summary);
+      db.prepare(
+        "INSERT INTO modules (id, course_id, position, title, summary) VALUES (?, ?, ?, ?, ?)",
+      ).run(id, newCourseId, m.position, m.title, m.summary);
     }
     const conceptIds = new Map<string, string>();
-    for (const c of db.prepare("SELECT * FROM concepts WHERE course_id = ?").all(source.id) as Record<string, unknown>[]) {
+    for (const c of db
+      .prepare("SELECT * FROM concepts WHERE course_id = ?")
+      .all(source.id) as Record<string, unknown>[]) {
       const id = newId();
       conceptIds.set(c.id as string, id);
       db.prepare(
         `INSERT INTO concepts (id, course_id, module_id, position, title, why_it_matters, hook_question, source_ref, source_excerpt, key_terms, paper_hits, weight)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(id, newCourseId, moduleIds.get(c.module_id as string), c.position, c.title, c.why_it_matters, c.hook_question, c.source_ref, c.source_excerpt, c.key_terms, c.paper_hits, c.weight);
+      ).run(
+        id,
+        newCourseId,
+        moduleIds.get(c.module_id as string),
+        c.position,
+        c.title,
+        c.why_it_matters,
+        c.hook_question,
+        c.source_ref,
+        c.source_excerpt,
+        c.key_terms,
+        c.paper_hits,
+        c.weight,
+      );
     }
     const questionIds = new Map<string, string>();
-    for (const q of db.prepare("SELECT * FROM questions WHERE course_id = ? AND flagged = 0 AND origin = 'bite'").all(source.id) as Record<string, unknown>[]) {
+    for (const q of db
+      .prepare("SELECT * FROM questions WHERE course_id = ? AND flagged = 0 AND origin = 'bite'")
+      .all(source.id) as Record<string, unknown>[]) {
       const id = newId();
       questionIds.set(q.id as string, id);
       db.prepare(
         `INSERT INTO questions (id, course_id, concept_id, type, prompt, options, answer, rubric, explanation, origin, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'bite', ?)`,
-      ).run(id, newCourseId, conceptIds.get(q.concept_id as string), q.type, q.prompt, q.options, q.answer, q.rubric, q.explanation, now);
+      ).run(
+        id,
+        newCourseId,
+        conceptIds.get(q.concept_id as string),
+        q.type,
+        q.prompt,
+        q.options,
+        q.answer,
+        q.rubric,
+        q.explanation,
+        now,
+      );
     }
-    for (const b of db.prepare("SELECT b.* FROM bites b JOIN concepts c ON c.id = b.concept_id WHERE c.course_id = ? AND b.flagged = 0").all(source.id) as Record<string, unknown>[]) {
+    for (const b of db
+      .prepare(
+        "SELECT b.* FROM bites b JOIN concepts c ON c.id = b.concept_id WHERE c.course_id = ? AND b.flagged = 0",
+      )
+      .all(source.id) as Record<string, unknown>[]) {
       const checkId = questionIds.get(b.check_question_id as string);
       if (!checkId) continue;
-      db.prepare("INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-        newId(), conceptIds.get(b.concept_id as string), b.reel, b.text, b.key_terms, checkId, now,
+      db.prepare(
+        "INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).run(
+        newId(),
+        conceptIds.get(b.concept_id as string),
+        b.reel,
+        b.text,
+        b.key_terms,
+        checkId,
+        now,
       );
     }
   })();

@@ -28,7 +28,15 @@ export function TabBar() {
  * Back goes to the previous screen when there is one in this tab, otherwise to `fallback`,
  * so a deep link never leaves the student stranded.
  */
-export function TopBar({ title, fallback, close = false }: { title?: string; fallback: string; close?: boolean }) {
+export function TopBar({
+  title,
+  fallback,
+  close = false,
+}: {
+  title?: string;
+  fallback: string;
+  close?: boolean;
+}) {
   const navigate = useNavigate();
   const goBack = () => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1);
@@ -36,7 +44,12 @@ export function TopBar({ title, fallback, close = false }: { title?: string; fal
   };
   return (
     <div className="topbar">
-      <button type="button" className="icon-button" onClick={goBack} aria-label={close ? "Close" : "Back"}>
+      <button
+        type="button"
+        className="icon-button"
+        onClick={goBack}
+        aria-label={close ? "Close" : "Back"}
+      >
         <Icon name={close ? "close" : "back"} />
       </button>
       {title && <span className="topbar__title">{title}</span>}

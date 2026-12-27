@@ -4,7 +4,13 @@
  * Intent: every screen has its own URL so Back always works (UX-03). Tab screens show the tab bar;
  * focused flows (bite, review, session, exam, fix) hide it so nothing competes with the task.
  */
-import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  createHashRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+} from "react-router";
 import { TabBar } from "./components/Chrome";
 import { Loading } from "./components/Feedback";
 import { AuthProvider, useAuth } from "./lib/auth";
@@ -25,7 +31,12 @@ import { Welcome } from "./pages/Welcome";
 
 function RequireAuth() {
   const { me, ready } = useAuth();
-  if (!ready) return <main className="screen"><Loading label="Opening Wau" /></main>;
+  if (!ready)
+    return (
+      <main className="screen">
+        <Loading label="Opening Wau" />
+      </main>
+    );
   if (!me) return <Welcome />;
   return <Outlet />;
 }

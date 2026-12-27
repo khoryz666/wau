@@ -27,7 +27,8 @@ export function Exam() {
 
   useEffect(() => {
     if (exam.data) {
-      if (exam.data.exam.status === "submitted") navigate(`/exam/${examId}/results`, { replace: true });
+      if (exam.data.exam.status === "submitted")
+        navigate(`/exam/${examId}/results`, { replace: true });
       setAnswers(Object.fromEntries(exam.data.items.map((i) => [i.question.id, i.draft])));
     }
   }, [exam.data, examId, navigate]);
@@ -56,9 +57,25 @@ export function Exam() {
     if (exam.data && exam.data.exam.status === "in_progress" && remaining === 0) void submit();
   }, [remaining, exam.data, submit]);
 
-  if (exam.loading && !exam.data) return <main className="screen screen--flow"><Loading label="Opening your exam" /></main>;
-  if (exam.error || !exam.data) return <main className="screen screen--flow"><TopBar fallback="/courses" close /><ErrorNote message={exam.error?.message ?? "Exam not found."} onRetry={exam.reload} /></main>;
-  if (submitting) return <main className="screen screen--flow"><Loading label="Marking your answers. Written answers take a few seconds." /></main>;
+  if (exam.loading && !exam.data)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Opening your exam" />
+      </main>
+    );
+  if (exam.error || !exam.data)
+    return (
+      <main className="screen screen--flow">
+        <TopBar fallback="/courses" close />
+        <ErrorNote message={exam.error?.message ?? "Exam not found."} onRetry={exam.reload} />
+      </main>
+    );
+  if (submitting)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Marking your answers. Written answers take a few seconds." />
+      </main>
+    );
 
   const { items, exam: e, courseTitle } = exam.data;
   const item = items[index]!;
@@ -69,7 +86,10 @@ export function Exam() {
   function change(value: string) {
     setAnswers((a) => ({ ...a, [q.id]: value }));
     clearTimeout(saveTimers.current[q.id]);
-    saveTimers.current[q.id] = setTimeout(() => void api.saveDraft(examId, q.id, value).catch(() => undefined), SAVE_DELAY_MS);
+    saveTimers.current[q.id] = setTimeout(
+      () => void api.saveDraft(examId, q.id, value).catch(() => undefined),
+      SAVE_DELAY_MS,
+    );
   }
 
   const mins = Math.floor(remaining / 60_000);
@@ -78,7 +98,11 @@ export function Exam() {
 
   return (
     <main className="screen screen--flow">
-      <TopBar title={`${courseTitle}, ${e.kind === "quiz" ? "quick quiz" : e.kind}`} fallback="/courses" close />
+      <TopBar
+        title={`${courseTitle}, ${e.kind === "quiz" ? "quick quiz" : e.kind}`}
+        fallback="/courses"
+        close
+      />
       <div className="card stack" style={{ gap: 8 }}>
         <div className="spread">
           <span style={{ fontWeight: 700 }} aria-live="off">
@@ -98,11 +122,23 @@ export function Exam() {
       <p className="small muted">Answers save as you go. You can close this and resume later.</p>
       {error && <div className="alert">{error}</div>}
       <Dock flow>
-        <button type="button" className="button button--primary" onClick={() => (last ? void submit() : setIndex(index + 1))}>
-          {last ? (answered < items.length ? `Submit with ${items.length - answered} blank` : "Submit") : "Next question"}
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={() => (last ? void submit() : setIndex(index + 1))}
+        >
+          {last
+            ? answered < items.length
+              ? `Submit with ${items.length - answered} blank`
+              : "Submit"
+            : "Next question"}
         </button>
         {index > 0 && (
-          <button type="button" className="button button--quiet" onClick={() => setIndex(index - 1)}>
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => setIndex(index - 1)}
+          >
             Previous question
           </button>
         )}

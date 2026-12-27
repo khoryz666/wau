@@ -25,20 +25,29 @@ export const SignInInput = z.object({
 
 export async function signUp(deps: Deps, input: z.infer<typeof SignUpInput>): Promise<User> {
   const exists = deps.db.prepare("SELECT 1 FROM users WHERE email = ?").get(input.email);
-  if (exists) throw new HttpError(409, "That email already has an account. Sign in instead.", "email_taken");
+  if (exists)
+    throw new HttpError(409, "That email already has an account. Sign in instead.", "email_taken");
   const id = newId();
   deps.db
-    .prepare("INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?, ?, ?, ?, ?)")
-    .run(id, input.email, await hashPassword(input.password), input.displayName, deps.now().toISOString());
+    .prepare(
+      "INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .run(
+      id,
+      input.email,
+      await hashPassword(input.password),
+      input.displayName,
+      deps.now().toISOString(),
+    );
   return getUser(deps, id);
 }
 
 export async function signIn(deps: Deps, input: z.infer<typeof SignInInput>): Promise<User> {
   const row = deps.db.prepare("SELECT * FROM users WHERE email = ?").get(input.email) as
-    | Record<string, string>
-    | undefined;
+    Record<string, string> | undefined;
   const ok = row ? await verifyPassword(input.password, row.password_hash!) : false;
-  if (!row || !ok) throw new HttpError(401, "That email and password do not match.", "bad_credentials");
+  if (!row || !ok)
+    throw new HttpError(401, "That email and password do not match.", "bad_credentials");
   return toUser(row);
 }
 

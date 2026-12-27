@@ -13,7 +13,10 @@ export interface StoredSession {
 }
 
 export function startSession(items: SessionItem[]): void {
-  sessionStorage.setItem(KEY, JSON.stringify({ items, index: 0, correct: 0 } satisfies StoredSession));
+  sessionStorage.setItem(
+    KEY,
+    JSON.stringify({ items, index: 0, correct: 0 } satisfies StoredSession),
+  );
 }
 
 export function loadSession(): StoredSession | null {

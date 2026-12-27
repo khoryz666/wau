@@ -16,18 +16,34 @@ export function ReviewPage() {
   return <ReviewCard conceptId={conceptId} onDone={() => navigate(-1)} />;
 }
 
-export function ReviewCard({ conceptId, onDone, inSession = false }: { conceptId: string; onDone: (correct: boolean) => void; inSession?: boolean }) {
+export function ReviewCard({
+  conceptId,
+  onDone,
+  inSession = false,
+}: {
+  conceptId: string;
+  onDone: (correct: boolean) => void;
+  inSession?: boolean;
+}) {
   const review = useLoad(() => api.review(conceptId), [conceptId]);
   const [response, setResponse] = useState("");
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (review.loading && !review.data) return <main className="screen screen--flow"><Loading label="Finding a question" /></main>;
+  if (review.loading && !review.data)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Finding a question" />
+      </main>
+    );
   if (review.error || !review.data) {
     return (
       <main className="screen screen--flow">
-        <ErrorNote message={review.error?.message ?? "Could not load this review."} onRetry={review.reload} />
+        <ErrorNote
+          message={review.error?.message ?? "Could not load this review."}
+          onRetry={review.reload}
+        />
         <button type="button" className="button" onClick={() => onDone(false)}>
           Skip
         </button>
@@ -58,11 +74,20 @@ export function ReviewCard({ conceptId, onDone, inSession = false }: { conceptId
       {error && <div className="alert">{error}</div>}
       <Dock flow>
         {!result ? (
-          <button type="button" className="button button--primary" disabled={!response.trim() || busy} onClick={check}>
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={!response.trim() || busy}
+            onClick={check}
+          >
             {busy ? "Checking" : "Check"}
           </button>
         ) : (
-          <button type="button" className="button button--primary" onClick={() => onDone(result.correct)}>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => onDone(result.correct)}
+          >
             Continue
           </button>
         )}

@@ -35,15 +35,28 @@ export function todayFor(deps: Deps, userId: string, minutes: SessionLength) {
   }));
 
   const upcoming = deps.db
-    .prepare("SELECT title, exam_date FROM courses WHERE user_id = ? AND exam_date IS NOT NULL AND exam_date >= ? ORDER BY exam_date LIMIT 1")
-    .get(userId, now.toISOString().slice(0, 10)) as { title: string; exam_date: string } | undefined;
+    .prepare(
+      "SELECT title, exam_date FROM courses WHERE user_id = ? AND exam_date IS NOT NULL AND exam_date >= ? ORDER BY exam_date LIMIT 1",
+    )
+    .get(userId, now.toISOString().slice(0, 10)) as
+    { title: string; exam_date: string } | undefined;
 
-  const courseCount = (deps.db.prepare("SELECT COUNT(*) AS n FROM courses WHERE user_id = ?").get(userId) as { n: number }).n;
+  const courseCount = (
+    deps.db.prepare("SELECT COUNT(*) AS n FROM courses WHERE user_id = ?").get(userId) as {
+      n: number;
+    }
+  ).n;
 
   return {
     minutes,
     items: planSession(concepts, minutes, now),
-    nextExam: upcoming ? { courseTitle: upcoming.title, date: upcoming.exam_date, daysLeft: daysUntil(upcoming.exam_date, now) } : null,
+    nextExam: upcoming
+      ? {
+          courseTitle: upcoming.title,
+          date: upcoming.exam_date,
+          daysLeft: daysUntil(upcoming.exam_date, now),
+        }
+      : null,
     courseCount,
     conceptCount: concepts.length,
   };

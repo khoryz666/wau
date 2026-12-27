@@ -33,7 +33,10 @@ export function makeDeps(db: Db, config: Config, now: () => Date = () => new Dat
       const ownKey = loadApiKey(db, config.secret, userId);
       if (ownKey) return { generator: new AnthropicGenerator(ownKey, config.models), mode: "byok" };
       if (config.anthropicApiKey) {
-        return { generator: new AnthropicGenerator(config.anthropicApiKey, config.models), mode: "hosted" };
+        return {
+          generator: new AnthropicGenerator(config.anthropicApiKey, config.models),
+          mode: "hosted",
+        };
       }
       return { generator: offline, mode: "offline" };
     },

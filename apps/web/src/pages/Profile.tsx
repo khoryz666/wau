@@ -22,7 +22,12 @@ export function Profile() {
   const [showPlans, setShowPlans] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (!me) return <main className="screen"><ErrorNote message="Please sign in again." /></main>;
+  if (!me)
+    return (
+      <main className="screen">
+        <ErrorNote message="Please sign in again." />
+      </main>
+    );
   const { user, usage, ai } = me;
   const reset = new Date(usage.credits.resetsAt).toLocaleDateString(undefined, { weekday: "long" });
 
@@ -49,7 +54,9 @@ export function Profile() {
       <section className="card stack">
         <div className="spread">
           <h2>{PLAN_NAME[usage.plan]}</h2>
-          {user.planExpiresAt && usage.plan !== "free" && <span className="tag">Until {new Date(user.planExpiresAt).toLocaleDateString()}</span>}
+          {user.planExpiresAt && usage.plan !== "free" && (
+            <span className="tag">Until {new Date(user.planExpiresAt).toLocaleDateString()}</span>
+          )}
         </div>
         {ai.mode === "hosted" ? (
           <>
@@ -60,7 +67,10 @@ export function Profile() {
                   {usage.credits.remaining} of {usage.credits.allowance} left
                 </strong>
               </div>
-              <Meter value={usage.credits.remaining / usage.credits.allowance} label="Credits left" />
+              <Meter
+                value={usage.credits.remaining / usage.credits.allowance}
+                label="Credits left"
+              />
               <span className="small muted">Resets {reset}. Reviews are always free.</span>
             </div>
             <div className="spread small">
@@ -71,10 +81,18 @@ export function Profile() {
             </div>
           </>
         ) : (
-          <p className="small muted">{ai.mode === "byok" ? "You are using your own AI key, so there are no limits." : "Offline draft mode: content is built from your notes with simple rules, and nothing is charged."}</p>
+          <p className="small muted">
+            {ai.mode === "byok"
+              ? "You are using your own AI key, so there are no limits."
+              : "Offline draft mode: content is built from your notes with simple rules, and nothing is charged."}
+          </p>
         )}
         {usage.plan === "free" && (
-          <button type="button" className="button button--primary" onClick={() => setShowPlans((s) => !s)}>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => setShowPlans((s) => !s)}
+          >
             See plans
           </button>
         )}
@@ -85,7 +103,9 @@ export function Profile() {
                 <h3>Semester Pass</h3>
                 <strong>RM 39</strong>
               </div>
-              <p className="small">4 months, 300 credits a week, 8 course builds. Prepaid, never renews by itself.</p>
+              <p className="small">
+                4 months, 300 credits a week, 8 course builds. Prepaid, never renews by itself.
+              </p>
             </div>
             <div className="card stack" style={{ gap: 4 }}>
               <div className="spread">
@@ -94,7 +114,10 @@ export function Profile() {
               </div>
               <p className="small">300 credits a week, 2 course builds a month.</p>
             </div>
-            <p className="small muted">Online payment with FPX and e-wallets is coming soon. Until then, campus codes are available from Wau ambassadors.</p>
+            <p className="small muted">
+              Online payment with FPX and e-wallets is coming soon. Until then, campus codes are
+              available from Wau ambassadors.
+            </p>
           </div>
         )}
       </section>
@@ -106,17 +129,37 @@ export function Profile() {
         </div>
         {ai.keyLast4 ? (
           <>
-            <p className="small">Saved key ending in {ai.keyLast4}. Generation uses it and costs no credits.</p>
-            <button type="button" className="button" onClick={async () => { await api.deleteKey(); await refresh(); setToast("Key removed."); }}>
+            <p className="small">
+              Saved key ending in {ai.keyLast4}. Generation uses it and costs no credits.
+            </p>
+            <button
+              type="button"
+              className="button"
+              onClick={async () => {
+                await api.deleteKey();
+                await refresh();
+                setToast("Key removed.");
+              }}
+            >
               Remove key
             </button>
           </>
         ) : (
           <form className="stack" onSubmit={saveKey}>
-            <p className="small muted">Have an Anthropic API key? Add it for unlimited generation. It is encrypted and never shown again.</p>
+            <p className="small muted">
+              Have an Anthropic API key? Add it for unlimited generation. It is encrypted and never
+              shown again.
+            </p>
             <label className="field">
               <span className="sr-only">Anthropic API key</span>
-              <input className="input" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-..." autoComplete="off" />
+              <input
+                className="input"
+                type="password"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                placeholder="sk-ant-..."
+                autoComplete="off"
+              />
             </label>
             {keyError && <div className="alert">{keyError}</div>}
             <button className="button" disabled={!key.trim()}>
@@ -138,17 +181,39 @@ export function Profile() {
       </Link>
 
       <section className="stack">
-        <button type="button" className="button" onClick={async () => { await signOut(); navigate("/", { replace: true }); }}>
+        <button
+          type="button"
+          className="button"
+          onClick={async () => {
+            await signOut();
+            navigate("/", { replace: true });
+          }}
+        >
           Sign out
         </button>
         {!confirmDelete ? (
-          <button type="button" className="button button--quiet" onClick={() => setConfirmDelete(true)}>
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => setConfirmDelete(true)}
+          >
             Delete my account
           </button>
         ) : (
           <div className="card card--bad stack">
-            <p className="small">This deletes your account, courses and progress for good. Export your courses first if you want to keep them.</p>
-            <button type="button" className="button button--danger" onClick={async () => { await api.deleteAccount(); await signOut(); navigate("/", { replace: true }); }}>
+            <p className="small">
+              This deletes your account, courses and progress for good. Export your courses first if
+              you want to keep them.
+            </p>
+            <button
+              type="button"
+              className="button button--danger"
+              onClick={async () => {
+                await api.deleteAccount();
+                await signOut();
+                navigate("/", { replace: true });
+              }}
+            >
               Delete everything
             </button>
             <button type="button" className="button" onClick={() => setConfirmDelete(false)}>

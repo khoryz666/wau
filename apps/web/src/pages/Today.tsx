@@ -24,7 +24,11 @@ function greeting(name: string): string {
   return `${part}, ${name}`;
 }
 
-const TYPE_LABEL: Record<SessionItem["type"], string> = { review: "Review", refresh: "Refresh", bite: "New" };
+const TYPE_LABEL: Record<SessionItem["type"], string> = {
+  review: "Review",
+  refresh: "Refresh",
+  bite: "New",
+};
 
 export function Today() {
   const { me } = useAuth();
@@ -40,7 +44,10 @@ export function Today() {
         <h1>{greeting(me?.user.displayName ?? "there")}</h1>
         {t?.nextExam && (
           <p className="muted">
-            {t.nextExam.courseTitle} exam {t.nextExam.daysLeft === 0 ? "is today" : `in ${t.nextExam.daysLeft} day${t.nextExam.daysLeft === 1 ? "" : "s"}`}
+            {t.nextExam.courseTitle} exam{" "}
+            {t.nextExam.daysLeft === 0
+              ? "is today"
+              : `in ${t.nextExam.daysLeft} day${t.nextExam.daysLeft === 1 ? "" : "s"}`}
           </p>
         )}
       </div>
@@ -54,7 +61,12 @@ export function Today() {
           body="Upload your lecture notes and past papers, or try a sample course first to see how Wau works."
           action={
             <div className="stack" style={{ width: "100%" }}>
-              <button type="button" className="button button--primary" onClick={example.start} disabled={example.busy}>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={example.start}
+                disabled={example.busy}
+              >
                 {example.busy ? example.message : "Try the sample course"}
               </button>
               <Link to="/courses/new" className="button">
@@ -89,7 +101,14 @@ export function Today() {
             </span>
             <div className="chips" role="radiogroup" aria-labelledby="length-label">
               {LENGTHS.map((m) => (
-                <button key={m} type="button" role="radio" className="chip" aria-checked={minutes === m} onClick={() => setMinutes(m)}>
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  className="chip"
+                  aria-checked={minutes === m}
+                  onClick={() => setMinutes(m)}
+                >
                   {m} min
                 </button>
               ))}
@@ -97,7 +116,15 @@ export function Today() {
           </div>
 
           {t.items.length === 0 ? (
-            <Empty title="All caught up" body="Nothing is due. A quick quiz shows what to work on next." action={<Link to="/courses" className="button">Pick a course</Link>} />
+            <Empty
+              title="All caught up"
+              body="Nothing is due. A quick quiz shows what to work on next."
+              action={
+                <Link to="/courses" className="button">
+                  Pick a course
+                </Link>
+              }
+            />
           ) : (
             <div className="stack">
               <div className="card card--ink">
@@ -112,7 +139,9 @@ export function Today() {
                       {item.courseTitle}. {item.reason}.
                     </span>
                   </div>
-                  <span className={`tag ${item.type === "bite" ? "tag--gold" : ""}`}>{TYPE_LABEL[item.type]}</span>
+                  <span className={`tag ${item.type === "bite" ? "tag--gold" : ""}`}>
+                    {TYPE_LABEL[item.type]}
+                  </span>
                 </div>
               ))}
             </div>

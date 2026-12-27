@@ -8,7 +8,13 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { Db } from "../db/database.js";
 
-export function saveApiKey(db: Db, secret: Buffer, userId: string, apiKey: string, now: Date): void {
+export function saveApiKey(
+  db: Db,
+  secret: Buffer,
+  userId: string,
+  apiKey: string,
+  now: Date,
+): void {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", secret, iv);
   const ciphertext = Buffer.concat([cipher.update(apiKey, "utf8"), cipher.final()]);
@@ -31,8 +37,7 @@ export function loadApiKey(db: Db, secret: Buffer, userId: string): string | nul
 
 export function apiKeyLast4(db: Db, userId: string): string | null {
   const row = db.prepare("SELECT last4 FROM api_keys WHERE user_id = ?").get(userId) as
-    | { last4: string }
-    | undefined;
+    { last4: string } | undefined;
   return row?.last4 ?? null;
 }
 

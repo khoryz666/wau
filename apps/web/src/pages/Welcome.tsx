@@ -39,14 +39,31 @@ export function Welcome() {
       <Wordmark />
       <div className="stack" style={{ marginTop: 8 }}>
         <h1>See the whole course. Then learn it, five minutes at a time.</h1>
-        <p className="muted">Turn your slides and past papers into a course map, short lessons and mock exams that mark you instantly.</p>
+        <p className="muted">
+          Turn your slides and past papers into a course map, short lessons and mock exams that mark
+          you instantly.
+        </p>
       </div>
 
       <div className="chips" role="tablist" aria-label="Account">
-        <button type="button" role="tab" className="chip" aria-pressed={mode === "signup"} aria-selected={mode === "signup"} onClick={() => setMode("signup")}>
+        <button
+          type="button"
+          role="tab"
+          className="chip"
+          aria-pressed={mode === "signup"}
+          aria-selected={mode === "signup"}
+          onClick={() => setMode("signup")}
+        >
           New here
         </button>
-        <button type="button" role="tab" className="chip" aria-pressed={mode === "signin"} aria-selected={mode === "signin"} onClick={() => setMode("signin")}>
+        <button
+          type="button"
+          role="tab"
+          className="chip"
+          aria-pressed={mode === "signin"}
+          aria-selected={mode === "signin"}
+          onClick={() => setMode("signin")}
+        >
           I have an account
         </button>
       </div>
@@ -55,12 +72,25 @@ export function Welcome() {
         {mode === "signup" && (
           <label className="field">
             <span className="field__label">What should we call you?</span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
+            <input
+              className="input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="given-name"
+              required
+            />
           </label>
         )}
         <label className="field">
           <span className="field__label">Email</span>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          <input
+            className="input"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
         </label>
         <label className="field">
           <span className="field__label">Password</span>
@@ -80,7 +110,9 @@ export function Welcome() {
           {busy ? "One moment" : mode === "signup" ? "Create my account" : "Sign in"}
         </button>
       </form>
-      <p className="small muted center">Free to start. Everything you make is yours to export, always.</p>
+      <p className="small muted center">
+        Free to start. Everything you make is yours to export, always.
+      </p>
     </main>
   );
 }

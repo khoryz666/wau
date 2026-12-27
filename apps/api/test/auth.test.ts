@@ -16,15 +16,25 @@ describe("auth", () => {
   it("rejects duplicate emails and wrong passwords without saying which part is wrong", async () => {
     const h = harness();
     await signUp(h);
-    expect((await h.request("POST", "/api/auth/signup", { json: { email: "AINA@example.com ", password: "another one", displayName: "A" } })).status).toBe(409);
-    const bad = await h.request("POST", "/api/auth/signin", { json: { email: "aina@example.com", password: "wrong pass" } });
+    expect(
+      (
+        await h.request("POST", "/api/auth/signup", {
+          json: { email: "AINA@example.com ", password: "another one", displayName: "A" },
+        })
+      ).status,
+    ).toBe(409);
+    const bad = await h.request("POST", "/api/auth/signin", {
+      json: { email: "aina@example.com", password: "wrong pass" },
+    });
     expect(bad.status).toBe(401);
     expect((await json(bad)).error.message).toBe("That email and password do not match.");
   });
 
   it("validates sign-up input with readable messages", async () => {
     const h = harness();
-    const res = await h.request("POST", "/api/auth/signup", { json: { email: "a@b.co", password: "short", displayName: "A" } });
+    const res = await h.request("POST", "/api/auth/signup", {
+      json: { email: "a@b.co", password: "short", displayName: "A" },
+    });
     expect(res.status).toBe(400);
     expect((await json(res)).error.message).toMatch(/8 characters/);
   });
@@ -33,7 +43,13 @@ describe("auth", () => {
     const h = harness();
     const statuses: number[] = [];
     for (let i = 0; i < 11; i++) {
-      statuses.push((await h.request("POST", "/api/auth/signin", { json: { email: "x@y.co", password: "nope" } })).status);
+      statuses.push(
+        (
+          await h.request("POST", "/api/auth/signin", {
+            json: { email: "x@y.co", password: "nope" },
+          })
+        ).status,
+      );
     }
     expect(statuses.at(-1)).toBe(429);
   });
@@ -42,10 +58,16 @@ describe("auth", () => {
     const h = harness();
     const cookie = await signUp(h);
     const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz1234";
-    expect((await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: "nope" } })).status).toBe(400);
-    const saved = await json(await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: key } }));
+    expect(
+      (await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: "nope" } })).status,
+    ).toBe(400);
+    const saved = await json(
+      await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: key } }),
+    );
     expect(saved).toEqual({ keyLast4: "1234" });
-    const row = h.deps.db.prepare("SELECT ciphertext FROM api_keys").get() as { ciphertext: Buffer };
+    const row = h.deps.db.prepare("SELECT ciphertext FROM api_keys").get() as {
+      ciphertext: Buffer;
+    };
     expect(row.ciphertext.toString("utf8")).not.toContain("abcdefghij");
   });
 
@@ -54,6 +76,8 @@ describe("auth", () => {
     const cookie = await signUp(h);
     await h.request("POST", "/api/courses", { cookie, json: { title: "Law", kind: "conceptual" } });
     expect((await h.request("DELETE", "/api/me", { cookie })).status).toBe(200);
-    expect((h.deps.db.prepare("SELECT COUNT(*) AS n FROM courses").get() as { n: number }).n).toBe(0);
+    expect((h.deps.db.prepare("SELECT COUNT(*) AS n FROM courses").get() as { n: number }).n).toBe(
+      0,
+    );
   });
 });

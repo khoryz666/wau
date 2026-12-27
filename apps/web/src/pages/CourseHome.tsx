@@ -28,7 +28,12 @@ export function CourseHome() {
   const detail = useLoad(() => api.course(courseId), [courseId]);
   const exams = useLoad(() => api.exams(courseId), [courseId]);
 
-  if (detail.loading && !detail.data) return <main className="screen"><Loading label="Opening your course" /></main>;
+  if (detail.loading && !detail.data)
+    return (
+      <main className="screen">
+        <Loading label="Opening your course" />
+      </main>
+    );
   if (detail.error || !detail.data) {
     return (
       <main className="screen">
@@ -43,7 +48,14 @@ export function CourseHome() {
   const activeExam = exams.data?.exams.find((e) => e.status === "in_progress") ?? null;
 
   return hasMap && !building ? (
-    <CourseMap detail={d} activeExamId={activeExam?.id ?? null} reload={() => { detail.reload(); exams.reload(); }} />
+    <CourseMap
+      detail={d}
+      activeExamId={activeExam?.id ?? null}
+      reload={() => {
+        detail.reload();
+        exams.reload();
+      }}
+    />
   ) : (
     <CourseSetup detail={d} reload={detail.reload} />
   );
@@ -103,7 +115,9 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
         <div className="stack center" style={{ alignItems: "center" }}>
           <div className="spinner" />
           <h2>Building your course map</h2>
-          <p className="muted" role="status">{job.message || "Starting"}</p>
+          <p className="muted" role="status">
+            {job.message || "Starting"}
+          </p>
           <div style={{ width: "100%" }}>
             <Meter value={job.progress} label="Build progress" />
           </div>
@@ -128,12 +142,30 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
           <h2>1. Lecture notes</h2>
           {notes.length > 0 && <span className="tag tag--good">{notes.length} added</span>}
         </div>
-        <p className="small muted">Slides or notes as PDF, DOCX, TXT or Markdown. Wau builds the map from these.</p>
+        <p className="small muted">
+          Slides or notes as PDF, DOCX, TXT or Markdown. Wau builds the map from these.
+        </p>
         <FileList files={notes} onRemove={remove} />
-        <button type="button" className="button" onClick={() => notesInput.current?.click()} disabled={uploading !== null}>
-          <Icon name="upload" size={20} /> {uploading === "notes" ? "Reading the file" : "Add notes"}
+        <button
+          type="button"
+          className="button"
+          onClick={() => notesInput.current?.click()}
+          disabled={uploading !== null}
+        >
+          <Icon name="upload" size={20} />{" "}
+          {uploading === "notes" ? "Reading the file" : "Add notes"}
         </button>
-        <input ref={notesInput} type="file" accept=".pdf,.docx,.txt,.md" multiple hidden onChange={(e) => { void upload("notes", e.target.files); e.target.value = ""; }} />
+        <input
+          ref={notesInput}
+          type="file"
+          accept=".pdf,.docx,.txt,.md"
+          multiple
+          hidden
+          onChange={(e) => {
+            void upload("notes", e.target.files);
+            e.target.value = "";
+          }}
+        />
       </section>
 
       <section className="stack">
@@ -141,18 +173,45 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
           <h2>2. Past year papers</h2>
           {papers.length > 0 && <span className="tag tag--good">{papers.length} added</span>}
         </div>
-        <p className="small muted">Optional, but they show what the exam really asks and shape your mock exams.</p>
+        <p className="small muted">
+          Optional, but they show what the exam really asks and shape your mock exams.
+        </p>
         <FileList files={papers} onRemove={remove} />
-        <button type="button" className="button" onClick={() => papersInput.current?.click()} disabled={uploading !== null}>
-          <Icon name="upload" size={20} /> {uploading === "past_paper" ? "Reading the file" : "Add past papers"}
+        <button
+          type="button"
+          className="button"
+          onClick={() => papersInput.current?.click()}
+          disabled={uploading !== null}
+        >
+          <Icon name="upload" size={20} />{" "}
+          {uploading === "past_paper" ? "Reading the file" : "Add past papers"}
         </button>
-        <input ref={papersInput} type="file" accept=".pdf,.docx,.txt,.md" multiple hidden onChange={(e) => { void upload("past_paper", e.target.files); e.target.value = ""; }} />
+        <input
+          ref={papersInput}
+          type="file"
+          accept=".pdf,.docx,.txt,.md"
+          multiple
+          hidden
+          onChange={(e) => {
+            void upload("past_paper", e.target.files);
+            e.target.value = "";
+          }}
+        />
       </section>
 
-      {error && <div className="alert" role="alert">{error}</div>}
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      )}
 
       <Dock>
-        <button type="button" className="button button--primary" disabled={notes.length === 0} onClick={build}>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={notes.length === 0}
+          onClick={build}
+        >
           Build my course map
         </button>
         {me?.ai.mode === "hosted" && builds && (
@@ -160,13 +219,21 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
             Uses 1 of your {builds.remaining} course builds left
           </span>
         )}
-        {notes.length === 0 && <span className="small muted center">Add at least one notes file first.</span>}
+        {notes.length === 0 && (
+          <span className="small muted center">Add at least one notes file first.</span>
+        )}
       </Dock>
     </main>
   );
 }
 
-function FileList({ files, onRemove }: { files: CourseDetail["files"]; onRemove: (id: string) => void }) {
+function FileList({
+  files,
+  onRemove,
+}: {
+  files: CourseDetail["files"];
+  onRemove: (id: string) => void;
+}) {
   if (files.length === 0) return null;
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -175,11 +242,29 @@ function FileList({ files, onRemove }: { files: CourseDetail["files"]; onRemove:
           <div className="row" style={{ minWidth: 0 }}>
             <Icon name="file" size={20} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.filename}</div>
-              <div className="small muted">{f.pageCount ? `${f.pageCount} pages` : `${Math.round(f.charCount / 1000)}k characters`}</div>
+              <div
+                style={{
+                  fontWeight: 600,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {f.filename}
+              </div>
+              <div className="small muted">
+                {f.pageCount
+                  ? `${f.pageCount} pages`
+                  : `${Math.round(f.charCount / 1000)}k characters`}
+              </div>
             </div>
           </div>
-          <button type="button" className="icon-button" aria-label={`Remove ${f.filename}`} onClick={() => onRemove(f.id)}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Remove ${f.filename}`}
+            onClick={() => onRemove(f.id)}
+          >
             <Icon name="trash" size={20} />
           </button>
         </div>
@@ -190,7 +275,15 @@ function FileList({ files, onRemove }: { files: CourseDetail["files"]; onRemove:
 
 // ---------- map ----------
 
-function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; activeExamId: string | null; reload: () => void }) {
+function CourseMap({
+  detail,
+  activeExamId,
+  reload,
+}: {
+  detail: CourseDetail;
+  activeExamId: string | null;
+  reload: () => void;
+}) {
   const { me, refresh } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<ExamKind | null>(null);
@@ -202,7 +295,9 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
   const nextConcept = concepts.find((c) => !c.studied);
   const mastered = concepts.filter((c) => c.mastery >= 0.8).length;
   const hosted = me?.ai.mode === "hosted";
-  const daysLeft = course.examDate ? Math.ceil((new Date(course.examDate).getTime() - Date.now()) / 86_400_000) : null;
+  const daysLeft = course.examDate
+    ? Math.ceil((new Date(course.examDate).getTime() - Date.now()) / 86_400_000)
+    : null;
 
   async function startExam(kind: ExamKind) {
     setBusy(kind);
@@ -241,9 +336,15 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
         <h1>{course.title}</h1>
         <p className="muted small">
           {mastered} of {concepts.length} mastered
-          {daysLeft !== null && daysLeft >= 0 ? `. Exam in ${daysLeft} day${daysLeft === 1 ? "" : "s"}` : ""}
+          {daysLeft !== null && daysLeft >= 0
+            ? `. Exam in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
+            : ""}
         </p>
-        <Meter value={concepts.length ? mastered / concepts.length : 0} good label="Course mastered" />
+        <Meter
+          value={concepts.length ? mastered / concepts.length : 0}
+          good
+          label="Course mastered"
+        />
       </div>
 
       <div className="card card--ink stack" style={{ gap: 6 }}>
@@ -279,9 +380,20 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
               <li key={c.id}>
                 <Link to={`/learn/${c.id}`} className="concept">
                   <span className="concept__title">{c.title}</span>
-                  {c.mastery >= 0.8 ? <span className="tag tag--good">Mastered</span> : !c.studied ? <span className="tag">New</span> : <span className="tag">Learning</span>}
+                  {c.mastery >= 0.8 ? (
+                    <span className="tag tag--good">Mastered</span>
+                  ) : !c.studied ? (
+                    <span className="tag">New</span>
+                  ) : (
+                    <span className="tag">Learning</span>
+                  )}
                   <span className="concept__meta">
-                    <Meter value={c.mastery} thin good={c.mastery >= 0.8} label={`${c.title} mastery`} />
+                    <Meter
+                      value={c.mastery}
+                      thin
+                      good={c.mastery >= 0.8}
+                      label={`${c.title} mastery`}
+                    />
                     <span>{c.hitsLabel}</span>
                   </span>
                 </Link>
@@ -294,7 +406,14 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
       <section className="stack">
         <h2>Practise like the real exam</h2>
         {EXAM_OPTIONS.map((o) => (
-          <button key={o.kind} type="button" className="card card--link spread" style={{ textAlign: "left", font: "inherit", color: "inherit" }} onClick={() => startExam(o.kind)} disabled={busy !== null || Boolean(activeExamId)}>
+          <button
+            key={o.kind}
+            type="button"
+            className="card card--link spread"
+            style={{ textAlign: "left", font: "inherit", color: "inherit" }}
+            onClick={() => startExam(o.kind)}
+            disabled={busy !== null || Boolean(activeExamId)}
+          >
             <div className="stack" style={{ gap: 2 }}>
               <h3>{busy === o.kind ? "Writing your questions" : o.label}</h3>
               <span className="small muted">{o.detail}</span>
@@ -302,7 +421,11 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
             <span className="tag">{hosted ? `${o.cost} credits` : "Free"}</span>
           </button>
         ))}
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && (
+          <div className="alert" role="alert">
+            {error}
+          </div>
+        )}
       </section>
 
       <section className="stack">
@@ -312,7 +435,9 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
             <div className="stack" style={{ gap: 4 }}>
               <span className="eyebrow">Share code</span>
               <span className="code">{shareCode}</span>
-              <span className="small muted">Classmates enter this to get their own copy of the map. Your files stay private.</span>
+              <span className="small muted">
+                Classmates enter this to get their own copy of the map. Your files stay private.
+              </span>
             </div>
           ) : (
             <button type="button" className="button" onClick={share}>
@@ -332,7 +457,12 @@ function CourseMap({ detail, activeExamId, reload }: { detail: CourseDetail; act
             Continue: {nextConcept.title}
           </Link>
         ) : (
-          <button type="button" className="button button--primary" onClick={() => startExam("quiz")} disabled={busy !== null || Boolean(activeExamId)}>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => startExam("quiz")}
+            disabled={busy !== null || Boolean(activeExamId)}
+          >
             Take a quick quiz
           </button>
         )}
@@ -354,9 +484,19 @@ function DeleteCourse({ courseId }: { courseId: string }) {
   }
   return (
     <div className="stack">
-      <p className="small">This deletes the map, bites and your progress for this course. Export first if you want to keep them.</p>
+      <p className="small">
+        This deletes the map, bites and your progress for this course. Export first if you want to
+        keep them.
+      </p>
       <div className="row">
-        <button type="button" className="button button--danger" onClick={async () => { await api.deleteCourse(courseId); navigate("/courses", { replace: true }); }}>
+        <button
+          type="button"
+          className="button button--danger"
+          onClick={async () => {
+            await api.deleteCourse(courseId);
+            navigate("/courses", { replace: true });
+          }}
+        >
           Delete
         </button>
         <button type="button" className="button" onClick={() => setConfirm(false)}>

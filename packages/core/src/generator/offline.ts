@@ -73,7 +73,8 @@ export class OfflineGenerator implements Generator {
     const scenes = fresh.slice(0, 3).map((s, i) => ({
       headline: clampWords(s.replace(/[.!?]$/, ""), 6),
       line: s,
-      visual: (i === 1 && input.neighbours.length > 0 ? "contrast" : "example") as "contrast" | "example",
+      visual: (i === 1 && input.neighbours.length > 0 ? "contrast" : "example") as
+        "contrast" | "example",
       items: i === 1 ? [concept.title, input.neighbours[0] ?? ""].filter(Boolean) : [],
     }));
     const summary = facts.at(-1) ?? concept.whyItMatters;
@@ -85,7 +86,14 @@ export class OfflineGenerator implements Generator {
       ],
       text: facts.join(" ") || concept.whyItMatters,
       keyTerms: keywords(bodyOf(concept.excerpt), 5),
-      check: mcqFor(concept, 0, input.neighbours.map((n) => `It is mainly about ${n.toLowerCase()}, not ${concept.title.toLowerCase()}.`), course.kind === "language"),
+      check: mcqFor(
+        concept,
+        0,
+        input.neighbours.map(
+          (n) => `It is mainly about ${n.toLowerCase()}, not ${concept.title.toLowerCase()}.`,
+        ),
+        course.kind === "language",
+      ),
     };
   }
 
@@ -96,7 +104,10 @@ export class OfflineGenerator implements Generator {
       const concept = input.concepts[index]!;
       const type = input.types[i % input.types.length]!;
       // Distractors are real sentences about other concepts: plausible, but they describe something else.
-      const others = input.concepts.filter((c) => c.title !== concept.title).map((c) => factsOf(c.excerpt)[0]).filter((f): f is string => Boolean(f));
+      const others = input.concepts
+        .filter((c) => c.title !== concept.title)
+        .map((c) => factsOf(c.excerpt)[0])
+        .filter((f): f is string => Boolean(f));
       if (type === "mcq") out.push(mcqFor(concept, index, others, false, i));
       else if (type === "cloze") out.push(clozeFor(concept, index, i));
       else out.push(shortFor(concept, index, type));
@@ -191,12 +202,18 @@ function paragraphSections(secs: Section[]): Section[] {
     .split(/\n\s*\n/)
     .filter((p) => p.trim().length > 60)
     .slice(0, 24)
-    .map((p) => ({ heading: keywords(p, 2).join(" and ") || "Key idea", level: 2, body: p.trim() }));
+    .map((p) => ({
+      heading: keywords(p, 2).join(" and ") || "Key idea",
+      level: 2,
+      body: p.trim(),
+    }));
 }
 
 function bigProblemOf(title: string, notes: string): string {
   // Search section bodies only, so a heading is never glued onto the first sentence.
-  const bodies = sections(notes.slice(0, 6000)).map((s) => s.body).join("\n\n");
+  const bodies = sections(notes.slice(0, 6000))
+    .map((s) => s.body)
+    .join("\n\n");
   const purpose = sentences(bodies).find((s) =>
     /\b(aim|goal|purpose|study of|is about|concerned with|helps us|explains)\b/i.test(s),
   );
@@ -212,14 +229,26 @@ function mcqFor(
   variant = 0,
 ): QuestionDraft {
   const facts = factsOf(concept.excerpt);
-  const correct = clampWords(facts[variant % Math.max(1, facts.length)] ?? concept.whyItMatters, 22);
-  const distractors = distractorPool.map((d) => clampWords(d, 22)).filter((d) => d !== correct).slice(0, 3);
-  const fallback = ["It only applies in rare edge cases.", "It is the opposite of what the notes describe.", "It has no effect on outcomes."];
+  const correct = clampWords(
+    facts[variant % Math.max(1, facts.length)] ?? concept.whyItMatters,
+    22,
+  );
+  const distractors = distractorPool
+    .map((d) => clampWords(d, 22))
+    .filter((d) => d !== correct)
+    .slice(0, 3);
+  const fallback = [
+    "It only applies in rare edge cases.",
+    "It is the opposite of what the notes describe.",
+    "It has no effect on outcomes.",
+  ];
   while (distractors.length < 3) distractors.push(fallback[distractors.length]!);
   return {
     conceptIndex,
     type: "mcq",
-    prompt: language ? `Which sentence matches "${concept.title}" in your notes?` : `Which statement describes ${concept.title}?`,
+    prompt: language
+      ? `Which sentence matches "${concept.title}" in your notes?`
+      : `Which statement describes ${concept.title}?`,
     options: stableShuffle([correct, ...distractors], concept.title + variant),
     answer: correct,
     rubric: keywords(correct, 3),

@@ -20,8 +20,11 @@ export function useExampleCourse() {
       setMessage("Adding the sample course");
       const { course } = await api.createExampleCourse();
       const { job } = await api.build(course.id);
-      const done = await waitForJob(job.id, (j) => setMessage(j.message || "Building the course map"));
-      if (done.status === "failed") throw new ApiError(500, "build_failed", done.error ?? "The build failed.");
+      const done = await waitForJob(job.id, (j) =>
+        setMessage(j.message || "Building the course map"),
+      );
+      if (done.status === "failed")
+        throw new ApiError(500, "build_failed", done.error ?? "The build failed.");
       const detail = await api.course(course.id);
       const first = detail.modules[0]?.concepts[0];
       navigate(first ? `/learn/${first.id}` : `/courses/${course.id}`);

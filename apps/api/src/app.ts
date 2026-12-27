@@ -19,7 +19,15 @@ export function createApp(deps: Deps) {
       return c.json({ error: { code: error.code, message: error.message } }, error.status);
     }
     console.error(error);
-    return c.json({ error: { code: "server_error", message: "Something went wrong on our side. Please try again." } }, 500);
+    return c.json(
+      {
+        error: {
+          code: "server_error",
+          message: "Something went wrong on our side. Please try again.",
+        },
+      },
+      500,
+    );
   });
 
   app.get("/health", (c) => c.json({ ok: true }));

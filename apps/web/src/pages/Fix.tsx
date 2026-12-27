@@ -27,13 +27,25 @@ export function Fix() {
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (fix.loading && !fix.data) return <main className="screen screen--flow"><Loading label="Working out where it went wrong" /></main>;
-  if (!fix.data) return <main className="screen screen--flow"><TopBar fallback="/" close /><ErrorNote message={fix.error?.message ?? "Could not load the fix."} onRetry={fix.reload} /></main>;
+  if (fix.loading && !fix.data)
+    return (
+      <main className="screen screen--flow">
+        <Loading label="Working out where it went wrong" />
+      </main>
+    );
+  if (!fix.data)
+    return (
+      <main className="screen screen--flow">
+        <TopBar fallback="/" close />
+        <ErrorNote message={fix.error?.message ?? "Could not load the fix."} onRetry={fix.reload} />
+      </main>
+    );
   const { conceptTitle, explanation, question } = fix.data;
 
   function next() {
     const [head, ...rest] = queue;
-    if (head) navigate(`/fix/${head}${rest.length ? `?queue=${rest.join(",")}` : ""}`, { replace: true });
+    if (head)
+      navigate(`/fix/${head}${rest.length ? `?queue=${rest.join(",")}` : ""}`, { replace: true });
     else navigate(-1);
   }
 

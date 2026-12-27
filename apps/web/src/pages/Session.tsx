@@ -19,13 +19,25 @@ export function Session() {
     return (
       <main className="screen screen--flow">
         <TopBar fallback="/" close />
-        <Empty title="No session running" body="Start one from Today." action={<Link to="/" className="button button--primary">Go to Today</Link>} />
+        <Empty
+          title="No session running"
+          body="Start one from Today."
+          action={
+            <Link to="/" className="button button--primary">
+              Go to Today
+            </Link>
+          }
+        />
       </main>
     );
   }
 
   const advance = (correct: boolean) => {
-    const next = { ...session, index: session.index + 1, correct: session.correct + (correct ? 1 : 0) };
+    const next = {
+      ...session,
+      index: session.index + 1,
+      correct: session.correct + (correct ? 1 : 0),
+    };
     saveSession(next);
     setSession(next);
     window.scrollTo(0, 0);
@@ -40,7 +52,11 @@ export function Session() {
           <div className="big-number">
             {session.correct} of {total}
           </div>
-          <p className="muted">{session.correct === total ? "Every answer right. That sticks." : "Missed ones come back sooner, so they stick next time."}</p>
+          <p className="muted">
+            {session.correct === total
+              ? "Every answer right. That sticks."
+              : "Missed ones come back sooner, so they stick next time."}
+          </p>
         </div>
         <Dock flow>
           <button
@@ -67,7 +83,12 @@ export function Session() {
         </div>
       </div>
       {item.type === "bite" ? (
-        <BiteFlow key={item.conceptId} conceptId={item.conceptId} inSession onDone={(_next, _course, correct) => advance(correct)} />
+        <BiteFlow
+          key={item.conceptId}
+          conceptId={item.conceptId}
+          inSession
+          onDone={(_next, _course, correct) => advance(correct)}
+        />
       ) : (
         <ReviewCard key={item.conceptId} conceptId={item.conceptId} inSession onDone={advance} />
       )}

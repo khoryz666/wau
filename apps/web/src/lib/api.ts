@@ -37,11 +37,21 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   try {
     res = await fetch(`/api${url}`, init);
   } catch {
-    throw new ApiError(0, "offline", "You seem to be offline. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      "offline",
+      "You seem to be offline. Check your connection and try again.",
+    );
   }
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
-    throw new ApiError(res.status, data?.error?.code ?? "error", data?.error?.message ?? "Something went wrong. Please try again.");
+    const data = (await res.json().catch(() => null)) as {
+      error?: { code: string; message: string };
+    } | null;
+    throw new ApiError(
+      res.status,
+      data?.error?.code ?? "error",
+      data?.error?.message ?? "Something went wrong. Please try again.",
+    );
   }
   return (await res.json()) as T;
 }
@@ -133,7 +143,8 @@ export interface MemoryView extends MemoryEntry {
 const httpApi = {
   signUp: (email: string, password: string, displayName: string) =>
     request<{ user: User }>("POST", "/auth/signup", { email, password, displayName }),
-  signIn: (email: string, password: string) => request<{ user: User }>("POST", "/auth/signin", { email, password }),
+  signIn: (email: string, password: string) =>
+    request<{ user: User }>("POST", "/auth/signin", { email, password }),
   signOut: () => request<{ ok: true }>("POST", "/auth/signout"),
   me: () => request<Me>("GET", "/me"),
   deleteAccount: () => request<{ ok: true }>("DELETE", "/me"),
@@ -157,28 +168,37 @@ const httpApi = {
     form.set("kind", kind);
     return request<{ file: SourceFile }>("POST", `/courses/${courseId}/files`, form);
   },
-  removeFile: (courseId: string, fileId: string) => request<{ ok: true }>("DELETE", `/courses/${courseId}/files/${fileId}`),
+  removeFile: (courseId: string, fileId: string) =>
+    request<{ ok: true }>("DELETE", `/courses/${courseId}/files/${fileId}`),
   build: (courseId: string) => request<{ job: Job }>("POST", `/courses/${courseId}/build`),
   job: (id: string) => request<{ job: Job }>("GET", `/jobs/${id}`),
   share: (courseId: string) => request<{ code: string }>("POST", `/courses/${courseId}/share`),
   exportUrl: (courseId: string) => `/api/courses/${courseId}/export`,
 
   bite: (conceptId: string) => request<BiteResponse>("GET", `/concepts/${conceptId}/bite`),
-  flagBite: (conceptId: string) => request<{ ok: true }>("POST", `/concepts/${conceptId}/bite/flag`),
+  flagBite: (conceptId: string) =>
+    request<{ ok: true }>("POST", `/concepts/${conceptId}/bite/flag`),
   review: (conceptId: string) =>
-    request<{ concept: Concept; courseTitle: string; question: PublicQuestion }>("GET", `/concepts/${conceptId}/review`),
-  answer: (questionId: string, response: string) => request<AnswerResult>("POST", `/questions/${questionId}/answer`, { response }),
-  flagQuestion: (questionId: string) => request<{ ok: true }>("POST", `/questions/${questionId}/flag`),
+    request<{ concept: Concept; courseTitle: string; question: PublicQuestion }>(
+      "GET",
+      `/concepts/${conceptId}/review`,
+    ),
+  answer: (questionId: string, response: string) =>
+    request<AnswerResult>("POST", `/questions/${questionId}/answer`, { response }),
+  flagQuestion: (questionId: string) =>
+    request<{ ok: true }>("POST", `/questions/${questionId}/flag`),
   teachback: (conceptId: string, explanation: string) =>
     request<TeachbackResult>("POST", `/concepts/${conceptId}/teachback`, { explanation }),
   fix: (attemptId: string) => request<FixResponse>("POST", `/attempts/${attemptId}/fix`),
 
   exams: (courseId: string) => request<{ exams: Exam[] }>("GET", `/courses/${courseId}/exams`),
-  createExam: (courseId: string, kind: ExamKind) => request<ExamView>("POST", `/courses/${courseId}/exams`, { kind }),
+  createExam: (courseId: string, kind: ExamKind) =>
+    request<ExamView>("POST", `/courses/${courseId}/exams`, { kind }),
   exam: (id: string) => request<ExamView>("GET", `/exams/${id}`),
   saveDraft: (id: string, questionId: string, response: string) =>
     request<{ ok: true }>("PUT", `/exams/${id}/answers`, { questionId, response }),
-  submitExam: (id: string, answers: Record<string, string>) => request<ExamResults>("POST", `/exams/${id}/submit`, { answers }),
+  submitExam: (id: string, answers: Record<string, string>) =>
+    request<ExamResults>("POST", `/exams/${id}/submit`, { answers }),
   abandonExam: (id: string) => request<{ ok: true }>("POST", `/exams/${id}/abandon`),
   results: (id: string) => request<ExamResults>("GET", `/exams/${id}/results`),
 };

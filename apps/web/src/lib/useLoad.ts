@@ -31,7 +31,10 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Load<T> {
         if (id === latest.current) setData(value);
       })
       .catch((err: unknown) => {
-        if (id === latest.current) setError(err instanceof ApiError ? err : new ApiError(0, "error", "Something went wrong."));
+        if (id === latest.current)
+          setError(
+            err instanceof ApiError ? err : new ApiError(0, "error", "Something went wrong."),
+          );
       })
       .finally(() => {
         if (id === latest.current) setLoading(false);

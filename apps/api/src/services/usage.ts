@@ -84,15 +84,25 @@ export function chargeBuild(deps: Deps, userId: string, mode: AiMode): void {
   if (mode === "hosted") record(deps, userId, "build", 1, "build_course");
 }
 
-function record(deps: Deps, userId: string, kind: "credits" | "build", amount: number, reason: string) {
+function record(
+  deps: Deps,
+  userId: string,
+  kind: "credits" | "build",
+  amount: number,
+  reason: string,
+) {
   deps.db
-    .prepare("INSERT INTO usage_ledger (id, user_id, kind, amount, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .prepare(
+      "INSERT INTO usage_ledger (id, user_id, kind, amount, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
     .run(newId(), userId, kind, amount, reason, deps.now().toISOString());
 }
 
 function sumSince(deps: Deps, userId: string, kind: "credits" | "build", since: Date): number {
   const row = deps.db
-    .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM usage_ledger WHERE user_id = ? AND kind = ? AND created_at >= ?")
+    .prepare(
+      "SELECT COALESCE(SUM(amount), 0) AS total FROM usage_ledger WHERE user_id = ? AND kind = ? AND created_at >= ?",
+    )
     .get(userId, kind, since.toISOString()) as { total: number };
   return row.total;
 }

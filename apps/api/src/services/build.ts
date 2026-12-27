@@ -34,7 +34,9 @@ export function startBuild(deps: Deps, user: User, courseId: string): Job {
 
   const id = newId();
   deps.db
-    .prepare("INSERT INTO jobs (id, user_id, course_id, type, status, message, created_at) VALUES (?, ?, ?, 'build_course', 'queued', ?, ?)")
+    .prepare(
+      "INSERT INTO jobs (id, user_id, course_id, type, status, message, created_at) VALUES (?, ?, ?, 'build_course', 'queued', ?, ?)",
+    )
     .run(id, user.id, course.id, "Waiting to start", deps.now().toISOString());
 
   const work = runBuild(deps, id, user.id, course.id).finally(() => running.delete(id));
@@ -42,11 +44,30 @@ export function startBuild(deps: Deps, user: User, courseId: string): Job {
   return getJob(deps, user.id, id);
 }
 
-async function runBuild(deps: Deps, jobId: string, userId: string, courseId: string): Promise<void> {
-  const update = (status: Job["status"], progress: number, message: string, error: string | null = null) =>
+async function runBuild(
+  deps: Deps,
+  jobId: string,
+  userId: string,
+  courseId: string,
+): Promise<void> {
+  const update = (
+    status: Job["status"],
+    progress: number,
+    message: string,
+    error: string | null = null,
+  ) =>
     deps.db
-      .prepare("UPDATE jobs SET status = ?, progress = ?, message = ?, error = ?, finished_at = ? WHERE id = ?")
-      .run(status, progress, message, error, status === "done" || status === "failed" ? deps.now().toISOString() : null, jobId);
+      .prepare(
+        "UPDATE jobs SET status = ?, progress = ?, message = ?, error = ?, finished_at = ? WHERE id = ?",
+      )
+      .run(
+        status,
+        progress,
+        message,
+        error,
+        status === "done" || status === "failed" ? deps.now().toISOString() : null,
+        jobId,
+      );
 
   try {
     update("running", 0.1, "Reading your notes and past papers");
@@ -57,16 +78,28 @@ async function runBuild(deps: Deps, jobId: string, userId: string, courseId: str
 
     update("running", 0.3, "Finding the big problem and the structure");
     const draft = normalizeCourseMap(
-      await ai.generator.buildCourseMap({ title: course.title, kind: course.kind, notes, pastPapers: papers }),
+      await ai.generator.buildCourseMap({
+        title: course.title,
+        kind: course.kind,
+        notes,
+        pastPapers: papers,
+      }),
     );
     if (draft.modules.length === 0) {
-      throw new HttpError(422, "Wau could not find a structure in these notes. Try notes with headings.", "empty_map");
+      throw new HttpError(
+        422,
+        "Wau could not find a structure in these notes. Try notes with headings.",
+        "empty_map",
+      );
     }
 
     update("running", 0.8, "Checking which topics your past papers ask about");
     const allNotes = notes.map((n) => n.text).join("\n\n");
     const flat = draft.modules.flatMap((m) => m.concepts);
-    const weights = weighConcepts(flat, papers.map((p) => p.text));
+    const weights = weighConcepts(
+      flat,
+      papers.map((p) => p.text),
+    );
 
     const db = deps.db;
     db.transaction(() => {
@@ -75,16 +108,27 @@ async function runBuild(deps: Deps, jobId: string, userId: string, courseId: str
       let conceptIndex = 0;
       draft.modules.forEach((m, mi) => {
         const moduleId = newId();
-        db.prepare("INSERT INTO modules (id, course_id, position, title, summary) VALUES (?, ?, ?, ?, ?)").run(moduleId, courseId, mi, m.title, m.summary);
+        db.prepare(
+          "INSERT INTO modules (id, course_id, position, title, summary) VALUES (?, ?, ?, ?, ?)",
+        ).run(moduleId, courseId, mi, m.title, m.summary);
         for (const c of m.concepts) {
           const w = weights[conceptIndex]!;
           db.prepare(
             `INSERT INTO concepts (id, course_id, module_id, position, title, why_it_matters, hook_question, source_ref, source_excerpt, key_terms, paper_hits, weight)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           ).run(
-            newId(), courseId, moduleId, conceptIndex, c.title, c.whyItMatters, c.hookQuestion, c.sourceRef,
+            newId(),
+            courseId,
+            moduleId,
+            conceptIndex,
+            c.title,
+            c.whyItMatters,
+            c.hookQuestion,
+            c.sourceRef,
             findExcerpt(allNotes, `${c.sourceRef} ${c.title} ${c.keyTerms.join(" ")}`),
-            JSON.stringify(c.keyTerms), w.paperHits, w.weight,
+            JSON.stringify(c.keyTerms),
+            w.paperHits,
+            w.weight,
           );
           conceptIndex++;
         }
@@ -94,7 +138,8 @@ async function runBuild(deps: Deps, jobId: string, userId: string, courseId: str
     chargeBuild(deps, userId, ai.mode);
     update("done", 1, `Your map has ${draft.modules.length} modules and ${flat.length} concepts`);
   } catch (error) {
-    const message = error instanceof HttpError ? error.message : "The build failed. Please try again.";
+    const message =
+      error instanceof HttpError ? error.message : "The build failed. Please try again.";
     if (!(error instanceof HttpError)) console.error("build failed", error);
     update("failed", 1, message, message);
   }
@@ -114,6 +159,8 @@ export async function waitForJob(jobId: string): Promise<void> {
 /** On startup, jobs left running by a crash are marked failed so the student can retry (UX-04). */
 export function failStaleJobs(deps: Deps): void {
   deps.db
-    .prepare("UPDATE jobs SET status = 'failed', error = ?, message = ? WHERE status IN ('queued','running')")
+    .prepare(
+      "UPDATE jobs SET status = 'failed', error = ?, message = ? WHERE status IN ('queued','running')",
+    )
     .run("The server restarted. Please build again.", "The server restarted. Please build again.");
 }

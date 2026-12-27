@@ -39,7 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  return <AuthContext.Provider value={{ me, ready, refresh, signOut }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ me, ready, refresh, signOut }}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthState {

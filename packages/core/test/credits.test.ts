@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUILD_LIMIT, costOf, effectivePlan, nextReset, WEEKLY_ALLOWANCE, weekStart } from "../src/credits.js";
+import {
+  BUILD_LIMIT,
+  costOf,
+  effectivePlan,
+  nextReset,
+  WEEKLY_ALLOWANCE,
+  weekStart,
+} from "../src/credits.js";
 
 describe("credits", () => {
   it("charges hosted AI only", () => {
@@ -12,7 +19,9 @@ describe("credits", () => {
     // Sunday 2027-01-10 20:00 UTC is Monday 04:00 in Malaysia.
     const start = weekStart(new Date("2027-01-10T20:00:00Z"));
     expect(start.toISOString()).toBe("2027-01-10T16:00:00.000Z");
-    expect(nextReset(new Date("2027-01-10T20:00:00Z")).toISOString()).toBe("2027-01-17T16:00:00.000Z");
+    expect(nextReset(new Date("2027-01-10T20:00:00Z")).toISOString()).toBe(
+      "2027-01-17T16:00:00.000Z",
+    );
   });
 
   it("keeps the Semester Pass worst case within its net revenue", () => {

@@ -24,8 +24,15 @@ export function memoryForPrompt(deps: Deps, userId: string, courseId: string): L
     )
     .all(userId, courseId) as { kind: MemoryKind; text: string }[];
   const pick = (kind: MemoryKind) =>
-    rows.filter((r) => r.kind === kind).slice(0, MAX_IN_PROMPT[kind]).map((r) => r.text);
-  return { misconceptions: pick("misconception"), strengths: pick("strength"), preferences: pick("preference") };
+    rows
+      .filter((r) => r.kind === kind)
+      .slice(0, MAX_IN_PROMPT[kind])
+      .map((r) => r.text);
+  return {
+    misconceptions: pick("misconception"),
+    strengths: pick("strength"),
+    preferences: pick("preference"),
+  };
 }
 
 export function addMemory(
@@ -65,7 +72,9 @@ export function resolveMisconceptions(deps: Deps, userId: string, conceptId: str
       )
       .get(userId, conceptId, entry.created_at) as { n: number };
     if (n >= CORRECT_TO_RESOLVE) {
-      deps.db.prepare("UPDATE memory_entries SET resolved_at = ? WHERE id = ?").run(deps.now().toISOString(), entry.id);
+      deps.db
+        .prepare("UPDATE memory_entries SET resolved_at = ? WHERE id = ?")
+        .run(deps.now().toISOString(), entry.id);
     }
   }
 }
@@ -83,10 +92,16 @@ export function listMemory(deps: Deps, userId: string): MemoryView[] {
        WHERE m.user_id = ? ORDER BY m.resolved_at IS NOT NULL, m.created_at DESC`,
     )
     .all(userId) as Record<string, string>[];
-  return rows.map((r) => ({ ...toMemory(r), courseTitle: r.course_title!, conceptTitle: r.concept_title ?? null }));
+  return rows.map((r) => ({
+    ...toMemory(r),
+    courseTitle: r.course_title!,
+    conceptTitle: r.concept_title ?? null,
+  }));
 }
 
 export function deleteMemory(deps: Deps, userId: string, id: string): void {
-  const result = deps.db.prepare("DELETE FROM memory_entries WHERE id = ? AND user_id = ?").run(id, userId);
+  const result = deps.db
+    .prepare("DELETE FROM memory_entries WHERE id = ? AND user_id = ?")
+    .run(id, userId);
   if (result.changes === 0) throw notFound("Memory entry");
 }

@@ -19,17 +19,33 @@ describe("courses and course map", () => {
   it("rejects files without readable text and unsupported types", async () => {
     const h = harness();
     const cookie = await signUp(h);
-    const { course } = await json(await h.request("POST", "/api/courses", { cookie, json: { title: "Law", kind: "conceptual" } }));
-    const tiny = await h.request("POST", `/api/courses/${course.id}/files`, { cookie, form: fileForm("a.txt", "too short", "notes") });
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
+    const tiny = await h.request("POST", `/api/courses/${course.id}/files`, {
+      cookie,
+      form: fileForm("a.txt", "too short", "notes"),
+    });
     expect(tiny.status).toBe(422);
-    const exe = await h.request("POST", `/api/courses/${course.id}/files`, { cookie, form: fileForm("a.exe", "x".repeat(500), "notes") });
+    const exe = await h.request("POST", `/api/courses/${course.id}/files`, {
+      cookie,
+      form: fileForm("a.exe", "x".repeat(500), "notes"),
+    });
     expect(exe.status).toBe(415);
   });
 
   it("refuses to build without notes", async () => {
     const h = harness();
     const cookie = await signUp(h);
-    const { course } = await json(await h.request("POST", "/api/courses", { cookie, json: { title: "Law", kind: "conceptual" } }));
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
     const res = await h.request("POST", `/api/courses/${course.id}/build`, { cookie });
     expect(res.status).toBe(400);
   });
@@ -38,22 +54,36 @@ describe("courses and course map", () => {
     const h = harness();
     const aina = await signUp(h);
     const wei = await signUp(h, "wei@example.com");
-    const { course } = await json(await h.request("POST", "/api/courses", { cookie: aina, json: { title: "Law", kind: "conceptual" } }));
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie: aina,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
     expect((await h.request("GET", `/api/courses/${course.id}`, { cookie: wei })).status).toBe(404);
-    expect((await h.request("DELETE", `/api/courses/${course.id}`, { cookie: wei })).status).toBe(404);
+    expect((await h.request("DELETE", `/api/courses/${course.id}`, { cookie: wei })).status).toBe(
+      404,
+    );
   });
 
   it("shares a map by code without sharing source files", async () => {
     const h = harness();
     const aina = await signUp(h);
     const id = await courseWithMap(h, aina);
-    const firstConcept = (await json(await h.request("GET", `/api/courses/${id}`, { cookie: aina }))).modules[0].concepts[0];
+    const firstConcept = (
+      await json(await h.request("GET", `/api/courses/${id}`, { cookie: aina }))
+    ).modules[0].concepts[0];
     await h.request("GET", `/api/concepts/${firstConcept.id}/bite`, { cookie: aina });
-    const { code } = await json(await h.request("POST", `/api/courses/${id}/share`, { cookie: aina }));
+    const { code } = await json(
+      await h.request("POST", `/api/courses/${id}/share`, { cookie: aina }),
+    );
     expect(code).toMatch(/^[2-9A-Z]{6}$/);
 
     const wei = await signUp(h, "wei@example.com");
-    const joined = await h.request("POST", "/api/courses/join", { cookie: wei, json: { code: code.toLowerCase() } });
+    const joined = await h.request("POST", "/api/courses/join", {
+      cookie: wei,
+      json: { code: code.toLowerCase() },
+    });
     expect(joined.status).toBe(201);
     const { course } = await json(joined);
     const detail = await json(await h.request("GET", `/api/courses/${course.id}`, { cookie: wei }));
@@ -61,7 +91,9 @@ describe("courses and course map", () => {
     expect(detail.paperCount).toBe(2);
     expect(detail.modules.length).toBeGreaterThan(0);
     const copied = detail.modules[0].concepts[0];
-    const bite = await json(await h.request("GET", `/api/concepts/${copied.id}/bite`, { cookie: wei }));
+    const bite = await json(
+      await h.request("GET", `/api/concepts/${copied.id}/bite`, { cookie: wei }),
+    );
     expect(bite.bite.reel.length).toBeGreaterThanOrEqual(4);
   });
 

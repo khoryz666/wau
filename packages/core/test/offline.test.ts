@@ -19,7 +19,10 @@ describe("OfflineGenerator", () => {
       }),
     );
     expect(map.bigProblem).toMatch(/^The aim of marketing/);
-    expect(map.modules.map((m) => m.title)).toEqual(["Understanding Customers", "The Marketing Mix"]);
+    expect(map.modules.map((m) => m.title)).toEqual([
+      "Understanding Customers",
+      "The Marketing Mix",
+    ]);
     expect(map.modules[1]!.concepts.map((c) => c.title)).toContain("Pricing Strategy");
   });
 
@@ -63,10 +66,17 @@ describe("OfflineGenerator", () => {
 
 describe("OfflineGenerator content quality", () => {
   it("never glues the section heading onto option text", async () => {
-    const concept = { title: "Pricing Strategy", whyItMatters: "Price captures value.", excerpt: findExcerpt(notes, "Pricing Strategy") };
+    const concept = {
+      title: "Pricing Strategy",
+      whyItMatters: "Price captures value.",
+      excerpt: findExcerpt(notes, "Pricing Strategy"),
+    };
     const [q] = await gen.writeQuestions({
       course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
-      concepts: [concept, { title: "Brand Equity", whyItMatters: "", excerpt: findExcerpt(notes, "Brand Equity") }],
+      concepts: [
+        concept,
+        { title: "Brand Equity", whyItMatters: "", excerpt: findExcerpt(notes, "Brand Equity") },
+      ],
       count: 1,
       types: ["mcq"],
       styleSample: "",
@@ -80,7 +90,11 @@ describe("OfflineGenerator content quality", () => {
     const bite = normalizeBite(
       await gen.writeBite({
         course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
-        concept: { title: "Pricing Strategy", whyItMatters: "Pricing strategy sets prices that match the value customers perceive.", excerpt },
+        concept: {
+          title: "Pricing Strategy",
+          whyItMatters: "Pricing strategy sets prices that match the value customers perceive.",
+          excerpt,
+        },
         neighbours: ["Brand Equity"],
       }),
     );

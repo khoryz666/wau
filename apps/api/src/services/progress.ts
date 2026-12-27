@@ -26,7 +26,17 @@ function save(deps: Deps, userId: string, p: ConceptProgress): void {
          interval_days = excluded.interval_days, reps = excluded.reps, lapses = excluded.lapses,
          due_at = excluded.due_at, studied_at = excluded.studied_at`,
     )
-    .run(userId, p.conceptId, p.mastery, p.ease, p.intervalDays, p.reps, p.lapses, p.dueAt, p.studiedAt);
+    .run(
+      userId,
+      p.conceptId,
+      p.mastery,
+      p.ease,
+      p.intervalDays,
+      p.reps,
+      p.lapses,
+      p.dueAt,
+      p.studiedAt,
+    );
 }
 
 interface Target {
@@ -37,7 +47,12 @@ interface Target {
   examDate: string | null;
 }
 
-export function recordRecall(deps: Deps, t: Target, correct: boolean, score: number): ConceptProgress {
+export function recordRecall(
+  deps: Deps,
+  t: Target,
+  correct: boolean,
+  score: number,
+): ConceptProgress {
   const before = getProgress(deps, t.userId, t.conceptId);
   const after = review(before, { correct, score, now: deps.now(), examDate: t.examDate });
   save(deps, t.userId, after);

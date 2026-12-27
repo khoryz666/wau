@@ -24,7 +24,10 @@ export function NewCourse() {
     setBusy(true);
     setError("");
     try {
-      const { course } = mode === "create" ? await api.createCourse(title, kind, examDate || null) : await api.joinCourse(code);
+      const { course } =
+        mode === "create"
+          ? await api.createCourse(title, kind, examDate || null)
+          : await api.joinCourse(code);
       navigate(`/courses/${course.id}`, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
@@ -37,10 +40,24 @@ export function NewCourse() {
       <TopBar fallback="/courses" />
       <h1>{mode === "create" ? "New course" : "Join a course"}</h1>
       <div className="chips" role="tablist">
-        <button type="button" role="tab" className="chip" aria-pressed={mode === "create"} aria-selected={mode === "create"} onClick={() => setMode("create")}>
+        <button
+          type="button"
+          role="tab"
+          className="chip"
+          aria-pressed={mode === "create"}
+          aria-selected={mode === "create"}
+          onClick={() => setMode("create")}
+        >
           Start from my files
         </button>
-        <button type="button" role="tab" className="chip" aria-pressed={mode === "join"} aria-selected={mode === "join"} onClick={() => setMode("join")}>
+        <button
+          type="button"
+          role="tab"
+          className="chip"
+          aria-pressed={mode === "join"}
+          aria-selected={mode === "join"}
+          onClick={() => setMode("join")}
+        >
           I have a code
         </button>
       </div>
@@ -50,35 +67,75 @@ export function NewCourse() {
           <>
             <label className="field">
               <span className="field__label">Course name</span>
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Principles of Marketing" required minLength={2} />
+              <input
+                className="input"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Principles of Marketing"
+                required
+                minLength={2}
+              />
             </label>
             <div className="field">
               <span className="field__label" id="kind-label">
                 Type of course
               </span>
               <div className="chips" role="radiogroup" aria-labelledby="kind-label">
-                <button type="button" role="radio" className="chip" aria-checked={kind === "conceptual"} onClick={() => setKind("conceptual")}>
+                <button
+                  type="button"
+                  role="radio"
+                  className="chip"
+                  aria-checked={kind === "conceptual"}
+                  onClick={() => setKind("conceptual")}
+                >
                   Conceptual
                 </button>
-                <button type="button" role="radio" className="chip" aria-checked={kind === "language"} onClick={() => setKind("language")}>
+                <button
+                  type="button"
+                  role="radio"
+                  className="chip"
+                  aria-checked={kind === "language"}
+                  onClick={() => setKind("language")}
+                >
                   Language
                 </button>
               </div>
               <span className="hint">
-                {kind === "conceptual" ? "Ideas and theory, like marketing, law or psychology." : "Vocabulary, grammar, reading and translation."} Wau does not support calculation or proof courses.
+                {kind === "conceptual"
+                  ? "Ideas and theory, like marketing, law or psychology."
+                  : "Vocabulary, grammar, reading and translation."}{" "}
+                Wau does not support calculation or proof courses.
               </span>
             </div>
             <label className="field">
               <span className="field__label">Exam date (optional)</span>
-              <input className="input" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
-              <span className="hint">Wau makes sure everything comes back for review before this date.</span>
+              <input
+                className="input"
+                type="date"
+                value={examDate}
+                onChange={(e) => setExamDate(e.target.value)}
+              />
+              <span className="hint">
+                Wau makes sure everything comes back for review before this date.
+              </span>
             </label>
           </>
         ) : (
           <label className="field">
             <span className="field__label">Share code</span>
-            <input className="input code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABC234" maxLength={6} autoCapitalize="characters" autoComplete="off" required />
-            <span className="hint">You get your own copy of the course map. Your classmate's files are never shared.</span>
+            <input
+              className="input code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="ABC234"
+              maxLength={6}
+              autoCapitalize="characters"
+              autoComplete="off"
+              required
+            />
+            <span className="hint">
+              You get your own copy of the course map. Your classmate's files are never shared.
+            </span>
           </label>
         )}
         {error && <div className="alert">{error}</div>}

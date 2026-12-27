@@ -54,9 +54,22 @@ export function AnswerInput({
     <label className="field">
       <span className="sr-only">Your answer</span>
       {oneLine ? (
-        <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder="The missing word" disabled={Boolean(result)} autoComplete="off" />
+        <input
+          className="input"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="The missing word"
+          disabled={Boolean(result)}
+          autoComplete="off"
+        />
       ) : (
-        <textarea className="textarea" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Write your answer in your own words" disabled={Boolean(result)} />
+        <textarea
+          className="textarea"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Write your answer in your own words"
+          disabled={Boolean(result)}
+        />
       )}
     </label>
   );
@@ -65,7 +78,13 @@ export function AnswerInput({
 export function Verdict({ result, type }: { result: AnswerResult; type: PublicQuestion["type"] }) {
   return (
     <div className={`card ${result.correct ? "card--good" : "card--bad"} stack`} role="status">
-      <h3>{result.correct ? "Correct" : type === "mcq" || type === "cloze" ? "Not quite" : "Needs work"}</h3>
+      <h3>
+        {result.correct
+          ? "Correct"
+          : type === "mcq" || type === "cloze"
+            ? "Not quite"
+            : "Needs work"}
+      </h3>
       <p>{result.feedback}</p>
       {!result.correct && type !== "mcq" && result.answer && (
         <p className="small">

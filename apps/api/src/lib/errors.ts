@@ -16,5 +16,6 @@ export class HttpError extends Error {
 
 export const badRequest = (msg: string) => new HttpError(400, msg, "bad_request");
 export const unauthorized = () => new HttpError(401, "Please sign in again.", "unauthorized");
-export const notFound = (what = "That item") => new HttpError(404, `${what} was not found.`, "not_found");
+export const notFound = (what = "That item") =>
+  new HttpError(404, `${what} was not found.`, "not_found");
 export const outOfCredits = (msg: string) => new HttpError(402, msg, "out_of_credits");
