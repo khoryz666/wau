@@ -1,6 +1,6 @@
 # Wau requirements
 
-Version 1.1, 27 December 2026. Owner: hongye.
+Version 1.2, 27 December 2026. Owner: hongye.
 
 Related: [research](research.md), [business model](business-model.md), [brand](brand.md), [flow diagram](diagrams/flow.md), [architecture](diagrams/architecture.md), [ERD](diagrams/erd.md), [wireframes](wireframes/README.md).
 
@@ -11,12 +11,22 @@ Wau turns a university course's lecture notes and past year papers into a top-do
 **Primary goal:** real understanding and interest in the subject.
 **Secondary goal (must still satisfy):** students pass the exam, because practice is scoped to the past papers.
 
-## 2. Scope
+## 2. Product principles
+
+These come from the competitor research ([research.md](research.md), section 3) and decide every trade-off.
+
+1. **A coach, not a toolbox.** Wau decides what to do next. The student never has to choose between a dozen tools.
+2. **The student does the thinking.** Every step asks the student to guess, recall or explain before showing content. There is no summarise button and no chat that hands out answers. Hints, not answers.
+3. **Why before what.** The big problem first, then why each concept matters, then the detail.
+4. **Honest confidence.** Mastery only rises through unaided recall and teach-back.
+5. **Every plan breaks even**, even for its heaviest user.
+
+## 3. Scope
 
 **In scope:** conceptual courses and language courses.
 **Out of scope:** courses whose exams are mainly calculation or proof. The app says so when a course is created.
 
-## 3. Users
+## 4. Users
 
 | Persona | Situation | Needs |
 |---|---|---|
@@ -24,7 +34,7 @@ Wau turns a university course's lecture notes and past year papers into a top-do
 | Wei Jie, Year 1 Japanese elective | Weekly quizzes, a final with comprehension and translation | Vocabulary and grammar that stick, practice in the exam's format |
 | Hongye, developer student | Has his own Anthropic key | Unlimited generation without paying for hosted AI |
 
-## 4. Core flow
+## 5. Core flow
 
 1. Create a course: title, type (conceptual or language), exam date.
 2. Upload lecture notes and past year papers.
@@ -35,11 +45,11 @@ Wau turns a university course's lecture notes and past year papers into a top-do
 7. Wau saves misconceptions and strengths in the **learner memory** and uses them in every later generation.
 8. The **Today** screen plans a short session from due reviews, weak concepts and new high-weight concepts.
 
-## 5. Functional requirements
+## 6. Functional requirements
 
 Priority: **M** must, **S** should, **C** could.
 
-### 5.1 Accounts
+### 6.1 Accounts
 
 | ID | Requirement | P |
 |---|---|---|
@@ -47,7 +57,7 @@ Priority: **M** must, **S** should, **C** could.
 | FR-02 | Sessions use an HTTP-only cookie and expire after 30 days. | M |
 | FR-03 | A student can delete their account and all their data. | M |
 
-### 5.2 Courses and sources
+### 6.2 Courses and sources
 
 | ID | Requirement | P |
 |---|---|---|
@@ -59,7 +69,7 @@ Priority: **M** must, **S** should, **C** could.
 | FR-15 | A file with no extractable text (for example a scanned PDF) is rejected with a clear message that says why. | M |
 | FR-16 | Today and Courses show an empty state that leads to creating the first course. | M |
 
-### 5.3 Course map
+### 6.3 Course map
 
 | ID | Requirement | P |
 |---|---|---|
@@ -69,8 +79,9 @@ Priority: **M** must, **S** should, **C** could.
 | FR-23 | The map screen shows the big problem first, then modules, then concepts with weight and mastery. | M |
 | FR-24 | Map generation runs as a background job. The screen shows progress and can be left and resumed. | M |
 | FR-25 | Adding files after a map exists offers a rebuild that keeps progress for concepts with the same title. | C |
+| FR-26 | A student can share a course map as a short code. A classmate who enters the code gets their own copy of the map, bites and questions, without using a course build. Source files are never shared. | M |
 
-### 5.4 Bites
+### 6.4 Bites
 
 | ID | Requirement | P |
 |---|---|---|
@@ -84,14 +95,14 @@ Priority: **M** must, **S** should, **C** could.
 | FR-37 | Next bite opens the next unstudied concept in map order. | M |
 | FR-38 | A student can flag a bite or question as wrong. Flagged questions leave reviews and exams. | M |
 
-### 5.5 Teach-back
+### 6.5 Teach-back
 
 | ID | Requirement | P |
 |---|---|---|
 | FR-40 | After a bite the student can explain the concept in their own words. | M |
 | FR-41 | Wau scores the explanation from 0 to 10 against the source, lists missing or wrong points, and gives one-line feedback. A score under 6 adds a misconception to memory. | M |
 
-### 5.6 Mock quizzes and exams
+### 6.6 Mock quizzes and exams
 
 | ID | Requirement | P |
 |---|---|---|
@@ -104,7 +115,7 @@ Priority: **M** must, **S** should, **C** could.
 | FR-56 | A timer shows remaining time. Time running out submits the exam. | S |
 | FR-57 | An unfinished exam is saved and can be resumed or abandoned. | S |
 
-### 5.7 Learner memory and spaced review
+### 6.7 Learner memory and spaced review
 
 | ID | Requirement | P |
 |---|---|---|
@@ -115,7 +126,7 @@ Priority: **M** must, **S** should, **C** could.
 | FR-64 | Each concept has a mastery level from 0 to 1 shown on the map. | M |
 | FR-65 | A student can view and delete memory entries. | M |
 
-### 5.8 Today
+### 6.8 Today
 
 | ID | Requirement | P |
 |---|---|---|
@@ -124,25 +135,25 @@ Priority: **M** must, **S** should, **C** could.
 | FR-72 | Reviews use stored questions and cost no credits. | M |
 | FR-73 | Today shows days left to the nearest exam. | S |
 
-### 5.9 Plans, credits and BYOK
+### 6.9 Plans, credits and BYOK
 
 | ID | Requirement | P |
 |---|---|---|
 | FR-80 | Plans: Free, Semester Pass, Monthly Pro. | M |
-| FR-81 | Generation jobs cost credits: course map 20, bite 1, quick quiz 3, midterm 8, final 12, teach-back 1, fix 1. Exam prices include marking. The cost is shown on the button before the student starts. | M |
-| FR-82 | Weekly credits: Free 40, paid plans 400. The balance and next reset are always visible on the profile screen. | M |
+| FR-81 | Credit prices: bite 1, quick quiz 3, midterm 8, final 12, teach-back 1, fix 1. Exam prices include marking. The cost is shown on the button before the student starts. | M |
+| FR-82 | Weekly credits: Free 40, paid plans 300, reset Monday 00:00 Malaysia time. Course builds are counted separately: Free 1 per 4 months, Semester Pass 8 per pass, Monthly Pro 2 per month. Balances and the next reset are always visible on the profile screen. | M |
 | FR-83 | A student can save their own Anthropic API key. With a key saved, generation uses it and costs no credits. | M |
 | FR-84 | Saved keys are encrypted at rest and never returned by the API; only the last four characters are shown. | M |
 | FR-85 | Payment uses a gateway with FPX, DuitNow and e-wallets. This release records plan changes through an admin endpoint; gateway integration is a later release. | M |
 
-### 5.10 Ownership
+### 6.10 Ownership
 
 | ID | Requirement | P |
 |---|---|---|
 | FR-90 | A student can export everything for a course as one ZIP of Markdown and JSON files at any time, on any plan. | M |
 | FR-91 | Downgrading or running out of credits never hides or deletes generated content. | M |
 
-## 6. Non-functional requirements
+## 7. Non-functional requirements
 
 | ID | Requirement |
 |---|---|
@@ -156,8 +167,9 @@ Priority: **M** must, **S** should, **C** could.
 | NFR-08 | The AI model for each job type is set by configuration. |
 | NFR-09 | Code is TypeScript in strict mode, linted, formatted and tested. Each module states its intent in a header comment. |
 | NFR-10 | Sign-in and sign-up are rate limited per IP address to slow password guessing. |
+| NFR-11 | Hard caps on credits and builds keep every plan at or above break-even for its heaviest possible user. |
 
-## 7. Technology
+## 8. Technology
 
 | Layer | Choice | Why |
 |---|---|---|
@@ -171,7 +183,7 @@ Priority: **M** must, **S** should, **C** could.
 | Tests | Vitest | Same runner for every package. |
 | File parsing | unpdf, mammoth | Pure JavaScript, no native tools needed. |
 
-## 8. Acceptance criteria for this release
+## 9. Acceptance criteria for this release
 
 1. A new student can sign up, create a course, upload notes and a past paper, and see a course map, in offline draft mode with no AI key.
 2. Opening a concept shows a bite with a hook, a playable reel, short text and a marked check.
@@ -182,7 +194,23 @@ Priority: **M** must, **S** should, **C** could.
 7. Export returns a ZIP containing the course map, bites, questions and attempts.
 8. All tests pass, the TypeScript build is clean and lint passes.
 
-## 9. Audit log
+## 10. Navigation and UX
+
+Navigation is part of the requirements, not decoration. The rules below are checked in the UX audit before release.
+
+| ID | Rule |
+|---|---|
+| UX-01 | Three tabs only: Today, Courses, Profile. Every screen is at most three taps from a tab. |
+| UX-02 | Each screen has one primary action, placed at the bottom within thumb reach. |
+| UX-03 | A visible Back control on every screen below a tab, and the browser Back button always works (every screen has its own URL). |
+| UX-04 | Leaving any flow keeps progress. Coming back resumes at the same step. |
+| UX-05 | Every list has an empty state that says what to do next and offers the button to do it. |
+| UX-06 | Every wait over one second shows what is happening in words, not only a spinner. |
+| UX-07 | Errors say what went wrong and what to try, in one short sentence. |
+| UX-08 | New students reach their first bite within three screens of signing up, using the example course if they have no files yet. |
+| UX-09 | Text at least 16 px, touch targets at least 44 px, contrast AA. |
+
+## 11. Audit log
 
 ### v1.1, after the wireframe walk-through
 
@@ -204,3 +232,12 @@ Each wireframe was walked through as Aina and as Wei Jie, checking every tap aga
 | Leaving an exam halfway lost all answers. | Added FR-57. |
 | Rebuilding the map after new uploads was undefined. | Added FR-25 as a "could" for a later release. |
 | Sign-in had no protection against guessing. | Added NFR-10. |
+
+### v1.2, after the deeper competitor research
+
+| Finding | Change |
+|---|---|
+| Studocu, AskSia, Learnd and ExamTeX already make mock exams from past papers, so that is not a gap on its own. | Added section 2, product principles, built around the real gap: a coach that decides the plan and never thinks for the student. |
+| Course builds are the most expensive job and drive worst-case cost. | FR-82 counts builds separately with hard caps; weekly credits lowered from 400 to 300 so every plan breaks even (NFR-11). |
+| Students in the same course rebuild the same map. | Added FR-26, shared course maps, which also lowers cost and is the main growth loop. |
+| The founder asked for navigation that is easy and intuitive. | Added section 10, navigation and UX rules, and an example course for first use (UX-08). |
