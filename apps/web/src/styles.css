@@ -246,7 +246,6 @@ a {
 }
 .card--link {
   text-decoration: none;
-  display: block;
   cursor: pointer;
   transition: transform 120ms ease;
 }

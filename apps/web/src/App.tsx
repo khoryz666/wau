@@ -10,6 +10,7 @@ import {
   Navigate,
   Outlet,
   RouterProvider,
+  ScrollRestoration,
 } from "react-router";
 import { TabBar } from "./components/Chrome";
 import { Loading } from "./components/Feedback";
@@ -38,7 +39,12 @@ function RequireAuth() {
       </main>
     );
   if (!me) return <Welcome />;
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
 }
 
 function WithTabs() {
