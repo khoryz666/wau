@@ -77,3 +77,16 @@ describe("courses and course map", () => {
     expect(strFromU8(files["course-map.md"]!)).toContain("Pricing Strategy");
   });
 });
+
+describe("sample course", () => {
+  it("creates the sample course with notes and past papers ready to build", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const res = await h.request("POST", "/api/courses/example", { cookie });
+    expect(res.status).toBe(201);
+    const { course } = await json(res);
+    const detail = await json(await h.request("GET", `/api/courses/${course.id}`, { cookie }));
+    expect(detail.files.map((f: any) => f.kind)).toEqual(["notes", "past_paper", "past_paper"]);
+    expect(course.examDate).toBe("2027-03-22");
+  });
+});

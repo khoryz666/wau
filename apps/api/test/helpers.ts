@@ -35,7 +35,7 @@ export function harness(): Harness {
     request: (method, url, init = {}) => {
       const headers: Record<string, string> = { ...init.headers };
       if (init.cookie) headers.cookie = init.cookie;
-      let reqBody: BodyInit | undefined;
+      let reqBody: RequestInit["body"];
       if (init.json !== undefined) {
         headers["content-type"] = "application/json";
         reqBody = JSON.stringify(init.json);

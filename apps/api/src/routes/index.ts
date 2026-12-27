@@ -27,6 +27,7 @@ import {
   shareCourse,
 } from "../services/courses.js";
 import { abandonExam, createExam, examResults, getExam, listExams, saveDraft, submitExam } from "../services/exams.js";
+import { createExampleCourse } from "../services/example.js";
 import { exportCourse } from "../services/exporter.js";
 import { answerQuestion, fixAttempt, flagBite, flagQuestion, getOrCreateBite, reviewQuestion, teachBack } from "../services/learning.js";
 import { deleteMemory, listMemory } from "../services/memory.js";
@@ -149,6 +150,7 @@ export function apiRoutes(deps: Deps) {
   // ---------- courses ----------
   api.get("/courses", (c) => c.json({ courses: listCourses(deps, c.get("user").id) }));
   api.post("/courses", async (c) => c.json({ course: createCourse(deps, c.get("user").id, await body(c, CreateCourseInput)) }, 201));
+  api.post("/courses/example", async (c) => c.json({ course: await createExampleCourse(deps, c.get("user").id) }, 201));
   api.post("/courses/join", async (c) => {
     const { code } = await body(c, z.object({ code: z.string().trim().min(4, "Enter the share code.") }));
     return c.json({ course: joinSharedCourse(deps, c.get("user").id, code) }, 201);
