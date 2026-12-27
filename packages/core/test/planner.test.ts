@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planSession, type PlannerConcept } from "../src/planner.js";
+import { daysUntil, planSession, type PlannerConcept } from "../src/planner.js";
 import { newProgress } from "../src/scheduler.js";
 
 const now = new Date("2027-01-10T00:00:00Z");
@@ -25,6 +25,14 @@ const studied = (mastery: number, dueAt: string | null) => ({
   mastery,
   dueAt,
   studiedAt: "2027-01-01T00:00:00Z",
+});
+
+describe("daysUntil", () => {
+  it("counts Malaysia calendar days, including before 8am", () => {
+    expect(daysUntil("2027-01-10", new Date("2027-01-09T16:30:00Z"))).toBe(0); // 00:30 on the 10th
+    expect(daysUntil("2027-01-10", new Date("2027-01-10T15:00:00Z"))).toBe(0); // 23:00 on the 10th
+    expect(daysUntil("2027-01-10", new Date("2027-01-09T15:00:00Z"))).toBe(1);
+  });
 });
 
 describe("planSession", () => {

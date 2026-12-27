@@ -26,6 +26,7 @@ import {
   applyTeachback,
   weighConcepts,
   daysUntil,
+  localDate,
   nextReset,
   WEEKLY_ALLOWANCE,
   BUILD_LIMIT,
@@ -542,7 +543,7 @@ export const demoApi: Api = {
       t,
     );
     const upcoming = state.courses
-      .filter((c) => c.examDate && c.examDate >= t.toISOString().slice(0, 10))
+      .filter((c) => c.examDate && c.examDate >= localDate(t))
       .sort((a, b) => a.examDate!.localeCompare(b.examDate!))[0];
     return {
       minutes,

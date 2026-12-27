@@ -30,6 +30,17 @@ describe("review", () => {
     expect(p.intervalDays).toBeLessThanOrEqual(5);
   });
 
+  it("goes back to normal spacing once the exam is over", () => {
+    let p = newProgress("c1");
+    for (let i = 0; i < 4; i++)
+      p = review(p, {
+        correct: true,
+        now,
+        examDate: new Date(now.getTime() - 5 * DAY_MS).toISOString(),
+      });
+    expect(p.intervalDays).toBeGreaterThan(5);
+  });
+
   it("moves mastery gradually", () => {
     const p = review(newProgress("c1"), { correct: true, now });
     expect(p.mastery).toBeCloseTo(0.35);

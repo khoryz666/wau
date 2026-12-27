@@ -75,6 +75,7 @@ export function updateMastery(current: number, score: number, rate: number): num
 function capBeforeExam(intervalDays: number, now: Date, examDate?: string | null): number {
   if (!examDate) return intervalDays;
   const daysLeft = (new Date(examDate).getTime() - now.getTime()) / DAY_MS;
+  if (daysLeft <= -1) return intervalDays; // The exam is over: back to normal spacing.
   if (daysLeft <= 1) return Math.max(1, Math.min(intervalDays, 1));
   return Math.max(1, Math.min(intervalDays, Math.floor(daysLeft / 2)));
 }

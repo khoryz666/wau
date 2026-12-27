@@ -4,7 +4,13 @@
  * Intent: gather everything the planner needs across all of a student's courses, then let the
  * pure planner in @wau/core decide. This file only loads data; the decisions are tested in core.
  */
-import { daysUntil, planSession, type PlannerConcept, type SessionLength } from "@wau/core";
+import {
+  daysUntil,
+  localDate,
+  planSession,
+  type PlannerConcept,
+  type SessionLength,
+} from "@wau/core";
 import type { Deps } from "../context.js";
 import { toProgress } from "../db/rows.js";
 
@@ -38,8 +44,7 @@ export function todayFor(deps: Deps, userId: string, minutes: SessionLength) {
     .prepare(
       "SELECT title, exam_date FROM courses WHERE user_id = ? AND exam_date IS NOT NULL AND exam_date >= ? ORDER BY exam_date LIMIT 1",
     )
-    .get(userId, now.toISOString().slice(0, 10)) as
-    { title: string; exam_date: string } | undefined;
+    .get(userId, localDate(now)) as { title: string; exam_date: string } | undefined;
 
   const courseCount = (
     deps.db.prepare("SELECT COUNT(*) AS n FROM courses WHERE user_id = ?").get(userId) as {

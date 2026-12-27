@@ -46,6 +46,11 @@ export function buildWindowStart(plan: Plan, now: Date): Date {
 /** Malaysia is UTC+8 with no daylight saving. */
 const MYT_OFFSET_MS = 8 * 3_600_000;
 
+/** Today's date in Malaysia as YYYY-MM-DD. */
+export function localDate(now: Date): string {
+  return new Date(now.getTime() + MYT_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /** Start of the current credit week (Monday 00:00 MYT) as a UTC Date. */
 export function weekStart(now: Date): Date {
   const local = new Date(now.getTime() + MYT_OFFSET_MS);

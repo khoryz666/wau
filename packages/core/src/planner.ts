@@ -7,6 +7,7 @@
  * durations are estimates, not timers. The session always has at least one item when anything is
  * available, so a student never opens the app to an empty "nothing fits" screen.
  */
+import { localDate } from "./credits.js";
 import { isDue, WEAK } from "./scheduler.js";
 import type { ConceptProgress } from "./types.js";
 
@@ -108,6 +109,7 @@ function newReason(c: PlannerConcept): string {
   return c.paperHits > 0 ? `New, in ${c.paperHits} past paper${c.paperHits > 1 ? "s" : ""}` : "New";
 }
 
+/** Whole calendar days from today to `date` (YYYY-MM-DD), both in Malaysia time. */
 export function daysUntil(date: string, now: Date): number {
-  return Math.ceil((new Date(date).getTime() - now.getTime()) / 86_400_000);
+  return Math.round((Date.parse(date) - Date.parse(localDate(now))) / 86_400_000);
 }

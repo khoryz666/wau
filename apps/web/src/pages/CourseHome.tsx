@@ -8,7 +8,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { ExamKind, Job, SourceKind } from "@wau/core";
+import { daysUntil, type ExamKind, type Job, type SourceKind } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading, Meter, Toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
@@ -295,9 +295,7 @@ function CourseMap({
   const nextConcept = concepts.find((c) => !c.studied);
   const mastered = concepts.filter((c) => c.mastery >= 0.8).length;
   const hosted = me?.ai.mode === "hosted";
-  const daysLeft = course.examDate
-    ? Math.ceil((new Date(course.examDate).getTime() - Date.now()) / 86_400_000)
-    : null;
+  const daysLeft = course.examDate ? daysUntil(course.examDate, new Date()) : null;
 
   async function startExam(kind: ExamKind) {
     setBusy(kind);
