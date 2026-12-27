@@ -355,16 +355,16 @@ function CourseMap({
       </div>
 
       {activeExamId && (
-        <div className="card card--gold stack">
+        <div className="card card--gold spread">
           <h3>You have an unfinished exam</h3>
-          <div className="row">
-            <Link to={`/exam/${activeExamId}`} className="button button--primary">
-              Resume
-            </Link>
-            <button type="button" className="button" onClick={abandon}>
-              Abandon
-            </button>
-          </div>
+          <button
+            type="button"
+            className="button button--quiet"
+            style={{ width: "auto" }}
+            onClick={abandon}
+          >
+            Abandon
+          </button>
         </div>
       )}
 
@@ -452,7 +452,11 @@ function CourseMap({
       </section>
 
       <Dock>
-        {nextConcept ? (
+        {activeExamId ? (
+          <Link to={`/exam/${activeExamId}`} className="button button--primary">
+            Resume exam
+          </Link>
+        ) : nextConcept ? (
           <Link to={`/learn/${nextConcept.id}`} className="button button--primary">
             Continue: {nextConcept.title}
           </Link>
@@ -461,7 +465,7 @@ function CourseMap({
             type="button"
             className="button button--primary"
             onClick={() => startExam("quiz")}
-            disabled={busy !== null || Boolean(activeExamId)}
+            disabled={busy !== null}
           >
             Take a quick quiz
           </button>

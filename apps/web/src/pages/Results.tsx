@@ -100,23 +100,24 @@ export function Results() {
       )}
 
       <Dock flow>
-        {wrong.length > 1 ? (
+        {wrong.length > 0 ? (
           <button
             type="button"
             className="button button--primary"
-            onClick={() =>
-              navigate(
-                `/fix/${wrong[0]!.attempt!.id}?queue=${wrong
-                  .slice(1)
-                  .map((w) => w.attempt!.id)
-                  .join(",")}`,
-              )
-            }
+            onClick={() => {
+              const [first, ...rest] = wrong.map((w) => w.attempt!.id);
+              navigate(`/fix/${first}${rest.length ? `?queue=${rest.join(",")}` : ""}`);
+            }}
           >
-            Fix all {wrong.length}
+            {wrong.length === 1 ? "Fix it now" : `Fix all ${wrong.length}`}
           </button>
         ) : (
           <Link to={`/courses/${exam.courseId}`} className="button button--primary">
+            Back to the map
+          </Link>
+        )}
+        {wrong.length > 0 && (
+          <Link to={`/courses/${exam.courseId}`} className="button button--quiet">
             Back to the map
           </Link>
         )}

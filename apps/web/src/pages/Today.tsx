@@ -13,7 +13,7 @@ import { Empty, ErrorNote, Loading } from "../components/Feedback";
 import { useAuth } from "../lib/auth";
 import { api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
-import { startSession } from "../lib/session";
+import { loadSession, startSession } from "../lib/session";
 import { useExampleCourse } from "../lib/example";
 
 const LENGTHS = [2, 5, 15] as const;
@@ -38,6 +38,9 @@ export function Today() {
   const example = useExampleCourse();
 
   const t = today.data;
+  const unfinished = loadSession();
+  const canResume =
+    unfinished && unfinished.index > 0 && unfinished.index < unfinished.items.length;
   return (
     <main className="screen">
       <div className="stack" style={{ gap: 4 }}>
@@ -114,6 +117,18 @@ export function Today() {
               ))}
             </div>
           </div>
+
+          {canResume && (
+            <Link to="/session" className="card card--gold card--link spread">
+              <div className="stack" style={{ gap: 2 }}>
+                <h3>Pick up where you left off</h3>
+                <span className="small muted">
+                  {unfinished.index} of {unfinished.items.length} done in your last session
+                </span>
+              </div>
+              <span className="tag">Resume</span>
+            </Link>
+          )}
 
           {t.items.length === 0 ? (
             <Empty
