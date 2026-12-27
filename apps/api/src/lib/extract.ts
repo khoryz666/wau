@@ -25,13 +25,16 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
   let result: Extracted;
   switch (ext) {
     case "pdf": {
-      const pdf = await getDocumentProxy(new Uint8Array(bytes));
-      const { totalPages, text } = await extractText(pdf, { mergePages: true });
+      const { totalPages, text } = await readable(async () =>
+        extractText(await getDocumentProxy(new Uint8Array(bytes)), { mergePages: true }),
+      );
       result = { text: tidy(text), pageCount: totalPages };
       break;
     }
     case "docx": {
-      const { value } = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+      const { value } = await readable(() =>
+        mammoth.extractRawText({ buffer: Buffer.from(bytes) }),
+      );
       result = { text: tidy(value), pageCount: null };
       break;
     }
@@ -53,6 +56,19 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
     );
   }
   return result;
+}
+
+/** A damaged or password-protected file is the student's to fix, not a server fault. */
+async function readable<T>(parse: () => Promise<T>): Promise<T> {
+  try {
+    return await parse();
+  } catch {
+    throw new HttpError(
+      422,
+      "Wau could not open this file. It may be damaged or password protected. Export it again and retry.",
+      "unreadable",
+    );
+  }
 }
 
 /** Normalise line endings and collapse runs of blank lines, keeping paragraph breaks. */

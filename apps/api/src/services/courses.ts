@@ -27,11 +27,7 @@ import { memoryForPrompt } from "./memory.js";
 export const CreateCourseInput = z.object({
   title: z.string().trim().min(2, "Give the course a name.").max(120),
   kind: z.enum(["conceptual", "language"]),
-  examDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-05-20.")
-    .nullable()
-    .optional(),
+  examDate: z.string().date("Use a real date like 2027-05-20.").nullable().optional(),
 });
 
 export function createCourse(

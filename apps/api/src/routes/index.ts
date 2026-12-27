@@ -5,6 +5,7 @@
  * every service re-checks ownership of the ids it is given (NFR-06).
  */
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { SESSION_LENGTHS, type SessionLength, type SourceKind, type User } from "@wau/core";
@@ -107,6 +108,18 @@ export function apiRoutes(deps: Deps) {
       );
     }
   };
+
+  const tooLarge = () => {
+    throw new HttpError(413, "That file is over 20 MB. Split it into smaller files.", "too_large");
+  };
+  const uploadLimit = bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 1024 * 1024, onError: tooLarge });
+  const jsonLimit = bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: () => {
+      throw new HttpError(413, "That is too much text to send at once.", "too_large");
+    },
+  });
+  api.use("*", (c, next) => (c.req.path.endsWith("/files") ? uploadLimit : jsonLimit)(c, next));
 
   // ---------- public ----------
   api.post("/auth/signup", async (c) => {
@@ -243,14 +256,9 @@ export function apiRoutes(deps: Deps) {
   });
 
   api.post("/courses/:id/files", async (c) => {
-    const length = Number(c.req.header("content-length") ?? 0);
-    if (length > MAX_UPLOAD_BYTES + 1024 * 1024)
-      throw new HttpError(
-        413,
-        "That file is over 20 MB. Split it into smaller files.",
-        "too_large",
-      );
-    const form = await c.req.formData();
+    const form = await c.req.formData().catch(() => {
+      throw badRequest("Choose a file to upload.");
+    });
     const file = form.get("file");
     const kind = form.get("kind");
     if (!(file instanceof File)) throw badRequest("Choose a file to upload.");
