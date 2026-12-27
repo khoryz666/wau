@@ -1,0 +1,32 @@
+{
+  "name": "@wau/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wau HTTP API: accounts, courses, generation jobs, exams, memory and export.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@hono/node-server": "^2.2.0",
+    "@wau/core": "workspace:*",
+    "better-sqlite3": "^13.2.0",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.6",
+    "mammoth": "^1.13.1",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
