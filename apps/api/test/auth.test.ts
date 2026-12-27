@@ -54,17 +54,32 @@ describe("auth", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
-  it("stores an API key encrypted and only returns the last four characters", async () => {
+  it("stores a key for any provider encrypted, returning only the last four characters", async () => {
     const h = harness();
     const cookie = await signUp(h);
-    const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz1234";
-    expect(
-      (await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: "nope" } })).status,
-    ).toBe(400);
+    const key = "sk-test-abcdefghijklmnopqrstuvwxyz1234";
+    const missing = await h.request("PUT", "/api/me/key", {
+      cookie,
+      json: { provider: "openai-compatible", apiKey: key },
+    });
+    expect(missing.status).toBe(400);
     const saved = await json(
-      await h.request("PUT", "/api/me/key", { cookie, json: { apiKey: key } }),
+      await h.request("PUT", "/api/me/key", {
+        cookie,
+        json: {
+          provider: "openai-compatible",
+          apiKey: key,
+          baseUrl: "https://llm.example.com/v1",
+          model: "any-model",
+        },
+      }),
     );
-    expect(saved).toEqual({ keyLast4: "1234" });
+    expect(saved.key).toEqual({
+      provider: "openai-compatible",
+      baseUrl: "https://llm.example.com/v1",
+      model: "any-model",
+      last4: "1234",
+    });
     const row = h.deps.db.prepare("SELECT ciphertext FROM api_keys").get() as {
       ciphertext: Buffer;
     };
