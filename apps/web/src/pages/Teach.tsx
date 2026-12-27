@@ -30,6 +30,7 @@ export function Teach() {
   if (!bite.data)
     return (
       <main className="screen screen--flow">
+        <TopBar fallback="/courses" />
         <ErrorNote message={bite.error?.message ?? "Not found."} onRetry={bite.reload} />
       </main>
     );

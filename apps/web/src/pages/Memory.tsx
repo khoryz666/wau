@@ -51,7 +51,7 @@ export function Memory() {
               className="icon-button"
               aria-label="Delete this memory"
               onClick={async () => {
-                await api.deleteMemory(e.id);
+                await api.deleteMemory(e.id).catch(() => undefined); // The reload shows the truth.
                 memory.reload();
               }}
             >

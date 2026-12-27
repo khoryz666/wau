@@ -67,11 +67,16 @@ export function BiteFlow({
   if (bite.error || !bite.data) {
     return (
       <main className="screen screen--flow">
-        <TopBar fallback="/" close />
+        {!inSession && <TopBar fallback="/" close />}
         <ErrorNote
           message={bite.error?.message ?? "Could not load this bite."}
           onRetry={bite.reload}
         />
+        {inSession && (
+          <button type="button" className="button" onClick={() => onDone(null, "", false)}>
+            Skip
+          </button>
+        )}
       </main>
     );
   }

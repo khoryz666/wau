@@ -25,6 +25,7 @@ export function Results() {
   if (!results.data)
     return (
       <main className="screen screen--flow">
+        <TopBar fallback="/courses" />
         <ErrorNote message={results.error?.message ?? "Not found."} onRetry={results.reload} />
       </main>
     );

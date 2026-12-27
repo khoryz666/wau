@@ -436,7 +436,7 @@ export const demoApi: Api = {
       ...empty(),
       user: {
         id: id(),
-        email,
+        email: email.trim().toLowerCase(),
         displayName,
         plan: "free",
         planExpiresAt: null,

@@ -86,11 +86,11 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
     setError("");
     try {
       for (const file of Array.from(list)) await api.uploadFile(course.id, file, kind);
-      reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Upload failed.");
     } finally {
       setUploading(null);
+      reload(); // Also after an error: files before the bad one were saved.
     }
   }
 
@@ -255,7 +255,7 @@ function FileList({
               <div className="small muted">
                 {f.pageCount
                   ? `${f.pageCount} pages`
-                  : `${Math.round(f.charCount / 1000)}k characters`}
+                  : `${f.charCount.toLocaleString()} characters`}
               </div>
             </div>
           </div>
@@ -314,8 +314,14 @@ function CourseMap({
     try {
       const { code } = await api.share(course.id);
       setShareCode(code);
-      await navigator.clipboard?.writeText(code).catch(() => undefined);
-      setToast("Code copied. Send it to your classmates.");
+      // The clipboard is missing on plain HTTP and can be refused; the code is on screen either way.
+      const copied = await navigator.clipboard?.writeText(code).then(
+        () => true,
+        () => false,
+      );
+      setToast(
+        copied ? "Code copied. Send it to your classmates." : "Send this code to classmates.",
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not share.");
     }
@@ -476,6 +482,7 @@ function CourseMap({
 
 function DeleteCourse({ courseId }: { courseId: string }) {
   const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   if (!confirm) {
     return (
@@ -490,13 +497,22 @@ function DeleteCourse({ courseId }: { courseId: string }) {
         This deletes the map, bites and your progress for this course. Export first if you want to
         keep them.
       </p>
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      )}
       <div className="row">
         <button
           type="button"
           className="button button--danger"
           onClick={async () => {
-            await api.deleteCourse(courseId);
-            navigate("/courses", { replace: true });
+            try {
+              await api.deleteCourse(courseId);
+              navigate("/courses", { replace: true });
+            } catch (err) {
+              setError(err instanceof ApiError ? err.message : "Could not delete the course.");
+            }
           }}
         >
           Delete

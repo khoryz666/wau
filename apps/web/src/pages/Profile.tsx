@@ -147,9 +147,13 @@ export function Profile() {
               type="button"
               className="button"
               onClick={async () => {
-                await api.deleteKey();
-                await refresh();
-                setToast("Key removed.");
+                try {
+                  await api.deleteKey();
+                  await refresh();
+                  setToast("Key removed.");
+                } catch {
+                  setToast("Could not remove the key. Try again.");
+                }
               }}
             >
               Remove key
@@ -273,7 +277,12 @@ export function Profile() {
               type="button"
               className="button button--danger"
               onClick={async () => {
-                await api.deleteAccount();
+                try {
+                  await api.deleteAccount();
+                } catch {
+                  setToast("Could not delete your account. Try again.");
+                  return;
+                }
                 await signOut();
                 navigate("/", { replace: true });
               }}
