@@ -21,16 +21,10 @@ import type {
   SourceKind,
   User,
 } from "@wau/core";
+import { ApiError } from "./errors";
+import { demoApi } from "@wau/demo";
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin", headers: {} };
@@ -136,7 +130,7 @@ export interface MemoryView extends MemoryEntry {
 
 // ---------- calls ----------
 
-export const api = {
+const httpApi = {
   signUp: (email: string, password: string, displayName: string) =>
     request<{ user: User }>("POST", "/auth/signup", { email, password, displayName }),
   signIn: (email: string, password: string) => request<{ user: User }>("POST", "/auth/signin", { email, password }),
@@ -188,3 +182,7 @@ export const api = {
   abandonExam: (id: string) => request<{ ok: true }>("POST", `/exams/${id}/abandon`),
   results: (id: string) => request<ExamResults>("GET", `/exams/${id}/results`),
 };
+
+export type Api = typeof httpApi;
+
+export const api: Api = import.meta.env.VITE_DEMO === "true" ? demoApi : httpApi;

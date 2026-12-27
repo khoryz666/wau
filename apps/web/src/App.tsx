@@ -4,7 +4,7 @@
  * Intent: every screen has its own URL so Back always works (UX-03). Tab screens show the tab bar;
  * focused flows (bite, review, session, exam, fix) hide it so nothing competes with the task.
  */
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, RouterProvider } from "react-router";
 import { TabBar } from "./components/Chrome";
 import { Loading } from "./components/Feedback";
 import { AuthProvider, useAuth } from "./lib/auth";
@@ -39,7 +39,10 @@ function WithTabs() {
   );
 }
 
-const router = createBrowserRouter([
+// The demo build is hosted as static files at an arbitrary path, so it routes by URL hash.
+const createRouter = import.meta.env.VITE_DEMO === "true" ? createHashRouter : createBrowserRouter;
+
+const router = createRouter([
   {
     element: <RequireAuth />,
     children: [

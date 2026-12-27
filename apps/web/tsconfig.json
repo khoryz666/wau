@@ -9,7 +9,8 @@
     "declaration": false,
     "types": ["vite/client"],
     "paths": {
-      "@wau/core": ["../../packages/core/src/index.ts"]
+      "@wau/core": ["../../packages/core/src/index.ts"],
+      "@wau/demo": ["./src/lib/demo.ts"]
     }
   },
   "include": ["src", "test", "vite.config.ts"]

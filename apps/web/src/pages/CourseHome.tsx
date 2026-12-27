@@ -118,7 +118,7 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
 
   const builds = me?.usage.builds;
   return (
-    <main className="screen screen--flow">
+    <main className="screen">
       <TopBar fallback="/courses" />
       <h1>{course.title}</h1>
       {job?.status === "failed" && <div className="alert">{job.error ?? "The build failed."}</div>}
@@ -151,7 +151,7 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
 
       {error && <div className="alert" role="alert">{error}</div>}
 
-      <Dock flow>
+      <Dock>
         <button type="button" className="button button--primary" disabled={notes.length === 0} onClick={build}>
           Build my course map
         </button>
