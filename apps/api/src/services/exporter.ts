@@ -8,6 +8,7 @@ import { strToU8, zipSync } from "fflate";
 import type { Deps } from "../context.js";
 import { toAttempt, toBite, toQuestion } from "../db/rows.js";
 import { courseDetail } from "./courses.js";
+import { IN_LIVE_EXAM } from "./learning.js";
 
 export function exportCourse(
   deps: Deps,
@@ -24,10 +25,9 @@ export function exportCourse(
       .all(...conceptIds) as Record<string, unknown>[]
   ).map(toBite);
   const questions = (
-    deps.db.prepare("SELECT * FROM questions WHERE course_id = ?").all(courseId) as Record<
-      string,
-      unknown
-    >[]
+    deps.db
+      .prepare(`SELECT * FROM questions q WHERE course_id = ? AND NOT ${IN_LIVE_EXAM}`)
+      .all(courseId) as Record<string, unknown>[]
   ).map(toQuestion);
   const attempts = (
     deps.db
@@ -63,10 +63,12 @@ export function exportCourse(
 
   for (const bite of bites) {
     const concept = detail.modules.flatMap((m) => m.concepts).find((c) => c.id === bite.conceptId);
-    const slug = (concept?.title ?? bite.id)
+    const slug = (concept?.title ?? "")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
       .replace(/^-|-$/g, "");
+    // Numbered, so two concepts with the same title both survive.
+    const number = String((concept?.position ?? 0) + 1).padStart(2, "0");
     const md = [
       `# ${concept?.title ?? "Bite"}`,
       "",
@@ -76,7 +78,7 @@ export function exportCourse(
       "",
       `Key terms: ${bite.keyTerms.join(", ")}`,
     ];
-    files[`bites/${slug}.md`] = strToU8(md.join("\n"));
+    files[`bites/${number}-${slug || "bite"}.md`] = strToU8(md.join("\n"));
   }
 
   files["data.json"] = strToU8(

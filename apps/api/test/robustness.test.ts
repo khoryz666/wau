@@ -1,4 +1,5 @@
 // Regression tests for bad input, races and limits: things a normal walk through the app never hits.
+import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
 import { courseWithMap, fileForm, harness, json, notes, signUp } from "./helpers.js";
@@ -140,5 +141,25 @@ describe("hosted spending limits", () => {
     }
     const res = await Promise.all(builds.map((url) => h.request("POST", url, { cookie })));
     expect(res.map((r) => r.status).sort()).toEqual([202, 402]);
+  });
+});
+
+describe("export", () => {
+  it("keeps every bite when titles are not in Latin script", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { modules } = await json(await h.request("GET", `/api/courses/${courseId}`, { cookie }));
+    const [first, second] = modules[0].concepts;
+    h.deps.db.prepare("UPDATE concepts SET title = '助詞' WHERE id = ?").run(first.id);
+    h.deps.db.prepare("UPDATE concepts SET title = '助詞' WHERE id = ?").run(second.id);
+    for (const c of [first, second])
+      await h.request("GET", `/api/concepts/${c.id}/bite`, { cookie });
+    const res = await h.request("GET", `/api/courses/${courseId}/export`, { cookie });
+    const names = Object.keys(unzipSync(new Uint8Array(await res.arrayBuffer())));
+    expect(names.filter((n) => n.startsWith("bites/"))).toEqual([
+      "bites/01-助詞.md",
+      "bites/02-助詞.md",
+    ]);
   });
 });
