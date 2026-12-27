@@ -21,7 +21,9 @@ export default defineConfig({
     alias: {
       "@wau/core": fileURLToPath(new URL("../../packages/core/src/index.ts", import.meta.url)),
       // The in-browser demo backend is only bundled into the demo build.
-      "@wau/demo": fileURLToPath(new URL(demo ? "./src/lib/demo.ts" : "./src/lib/demoStub.ts", import.meta.url)),
+      "@wau/demo": fileURLToPath(
+        new URL(demo ? "./src/lib/demo.ts" : "./src/lib/demoStub.ts", import.meta.url),
+      ),
     },
   },
   server: {
@@ -32,5 +34,6 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    setupFiles: ["./test/setup.ts"],
   },
 });
