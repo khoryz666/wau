@@ -1,6 +1,8 @@
 /**
- * Server entry point: load config, open the database, start listening.
+ * Server entry point: load .env and config, open the database, start listening.
  */
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { hostedAvailable, loadConfig } from "./config.js";
@@ -8,6 +10,10 @@ import { formatModelRef } from "./ai/models.js";
 import { makeDeps } from "./context.js";
 import { openDatabase } from "./db/database.js";
 import { failStaleJobs } from "./services/build.js";
+
+// The repository root from both src/ and dist/. Variables already set in the environment win.
+const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig();
 const db = openDatabase(config.dbPath);

@@ -43,8 +43,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       createHash("sha256").update("wau-development-secret").digest();
 
   return {
-    port: Number(env.PORT ?? 8787),
-    dbPath: env.WAU_DB_PATH ?? "./data/wau.sqlite",
+    port: Number(env.PORT || 8787),
+    dbPath: env.WAU_DB_PATH || "./data/wau.sqlite",
     production,
     secret,
     models: {
