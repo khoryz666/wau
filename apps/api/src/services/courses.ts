@@ -205,6 +205,12 @@ export function paperCountFor(deps: Deps, courseId: string): number {
   return max.m ?? 0;
 }
 
+/**
+ * Notes are sent with every AI call, so their length sets its cost. The plans are priced for packs of
+ * about 40k tokens (docs/research.md); this allows roughly 100k before cutting off.
+ */
+export const MAX_NOTES_CHARS = 400_000;
+
 /** Everything a generator needs to know about the course, including the learner memory (FR-62). */
 export function courseContext(deps: Deps, userId: string, course: Course): CourseContext {
   const notes = sourceTexts(deps, course.id, "notes")
@@ -226,7 +232,7 @@ export function courseContext(deps: Deps, userId: string, course: Course): Cours
     title: course.title,
     kind: course.kind,
     bigProblem: course.bigProblem ?? "",
-    notes: fallback,
+    notes: fallback.slice(0, MAX_NOTES_CHARS),
     memory: memoryForPrompt(deps, userId, course.id),
   };
 }

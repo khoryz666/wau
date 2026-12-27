@@ -5,7 +5,8 @@
  * the browser polls. The job record carries progress and a plain-language message (UX-06). The
  * pipeline is: generate the draft, normalize it, weigh concepts against past papers with the
  * deterministic counter in @wau/core, attach each concept's source excerpt, then replace the old
- * map in one transaction so a failed build never leaves half a map behind. The build is charged
+ * map in one transaction so a failed build never leaves half a map behind. On a rebuild, concepts
+ * with the same title keep their row, and with it their progress, bites and answers (FR-25). The build is charged
  * only after it succeeds.
  */
 import { findExcerpt, normalizeCourseMap, weighConcepts, type Job, type User } from "@wau/core";
@@ -13,7 +14,7 @@ import type { Deps } from "../context.js";
 import { toJob } from "../db/rows.js";
 import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { newId } from "../lib/ids.js";
-import { ownedCourse, sourceTexts } from "./courses.js";
+import { MAX_NOTES_CHARS, ownedCourse, sourceTexts } from "./courses.js";
 import { assertCanBuild, chargeBuild } from "./usage.js";
 
 /** Promises of running jobs, so tests can await completion. */
@@ -21,7 +22,8 @@ const running = new Map<string, Promise<void>>();
 
 export function startBuild(deps: Deps, user: User, courseId: string): Job {
   const course = ownedCourse(deps, user.id, courseId);
-  if (sourceTexts(deps, course.id, "notes").length === 0) {
+  const notes = sourceTexts(deps, course.id, "notes");
+  if (notes.length === 0) {
     throw badRequest("Add at least one lecture notes file first.");
   }
   const active = deps.db
@@ -31,6 +33,11 @@ export function startBuild(deps: Deps, user: User, courseId: string): Job {
 
   const ai = deps.aiFor(user.id);
   assertCanBuild(deps, user, ai.mode);
+  const size = notes.reduce((sum, n) => sum + n.text.length, 0);
+  if (ai.mode === "hosted" && size > MAX_NOTES_CHARS)
+    throw badRequest(
+      "These notes are too long for one course. Remove a file, or split them into two courses.",
+    );
 
   const id = newId();
   deps.db
@@ -103,7 +110,17 @@ async function runBuild(
 
     const db = deps.db;
     db.transaction(() => {
-      db.prepare("DELETE FROM modules WHERE course_id = ?").run(courseId);
+      const oldModules = db.prepare("SELECT id FROM modules WHERE course_id = ?").all(courseId) as {
+        id: string;
+      }[];
+      const oldConcepts = new Map(
+        (
+          db.prepare("SELECT title, id FROM concepts WHERE course_id = ?").all(courseId) as {
+            title: string;
+            id: string;
+          }[]
+        ).map((c) => [c.title, c.id]),
+      );
       db.prepare("UPDATE courses SET big_problem = ? WHERE id = ?").run(draft.bigProblem, courseId);
       let conceptIndex = 0;
       draft.modules.forEach((m, mi) => {
@@ -115,9 +132,13 @@ async function runBuild(
           const w = weights[conceptIndex]!;
           db.prepare(
             `INSERT INTO concepts (id, course_id, module_id, position, title, why_it_matters, hook_question, source_ref, source_excerpt, key_terms, paper_hits, weight)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET module_id = excluded.module_id, position = excluded.position,
+               why_it_matters = excluded.why_it_matters, hook_question = excluded.hook_question,
+               source_ref = excluded.source_ref, source_excerpt = excluded.source_excerpt,
+               key_terms = excluded.key_terms, paper_hits = excluded.paper_hits, weight = excluded.weight`,
           ).run(
-            newId(),
+            oldConcepts.get(c.title) ?? newId(),
             courseId,
             moduleId,
             conceptIndex,
@@ -130,9 +151,15 @@ async function runBuild(
             w.paperHits,
             w.weight,
           );
+          oldConcepts.delete(c.title); // A repeated title gets its own row.
           conceptIndex++;
         }
       });
+      // Deleting the old modules also deletes the concepts that were not carried over.
+      for (const m of oldModules) db.prepare("DELETE FROM modules WHERE id = ?").run(m.id);
+      db.prepare(
+        "DELETE FROM exams WHERE course_id = ? AND id NOT IN (SELECT exam_id FROM exam_items)",
+      ).run(courseId);
     })();
 
     chargeBuild(deps, userId, ai.mode);
