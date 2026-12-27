@@ -17,7 +17,7 @@ import type {
   TeachbackResult,
 } from "../schemas.js";
 import { gradeLocally, PASS_MARK } from "../grading.js";
-import { keywords, overlap, sections, sentences, terms, type Section } from "../text.js";
+import { keywords, overlap, sections, sentences, terms, wordCount, type Section } from "../text.js";
 import type {
   BuildMapInput,
   ConceptContext,
@@ -152,7 +152,7 @@ function bodyOf(excerpt: string): string {
 }
 
 function factsOf(excerpt: string): string[] {
-  return sentences(bodyOf(excerpt)).filter((s) => s.split(" ").length >= 5);
+  return sentences(bodyOf(excerpt)).filter((s) => wordCount(s) >= 5);
 }
 
 interface ModuleGroup {
@@ -258,7 +258,7 @@ function mcqFor(
 
 /** Cloze: blank the strongest keyword in a sentence from the excerpt. */
 function clozeFor(concept: ConceptContext, conceptIndex: number, variant: number): QuestionDraft {
-  const facts = factsOf(concept.excerpt).filter((s) => s.split(" ").length >= 6);
+  const facts = factsOf(concept.excerpt).filter((s) => wordCount(s) >= 6);
   const sentence = facts[variant % Math.max(1, facts.length)] ?? `${concept.title} matters.`;
   const target =
     keywords(sentence, 4).find((k) => terms(k).length > 0 && sentence.includes(k)) ??

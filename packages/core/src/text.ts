@@ -16,11 +16,27 @@ const STOPWORDS = new Set(
   ).split(" "),
 );
 
-/** Lowercase word tokens with light stemming, stopwords removed. */
+/** Chinese and Japanese write words without spaces, so they need their own splitting. */
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/** Lowercase word tokens with light stemming, stopwords removed. Unspaced scripts become character pairs. */
 export function terms(text: string): string[] {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
-    .filter((w) => w.length > 2 && !STOPWORDS.has(w))
-    .map(stem);
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).flatMap((w) => {
+    if (CJK.test(w)) return pairs(w);
+    return w.length > 2 && !STOPWORDS.has(w) ? [stem(w)] : [];
+  });
+}
+
+function pairs(run: string): string[] {
+  const chars = [...run];
+  return chars.length < 2 ? chars : chars.slice(1).map((c, i) => chars[i]! + c);
+}
+
+/** Dictionary words of an unspaced run, for keywords a student reads. */
+function cjkWords(run: string): string[] {
+  return [...new Intl.Segmenter("ja", { granularity: "word" }).segment(run)]
+    .map((s) => s.segment)
+    .filter((w) => w.length >= 2 && /[\p{Script=Han}\p{Script=Katakana}]/u.test(w));
 }
 
 /** Very light English stemmer: enough to match "pricing" with "price" and "markets" with "market". */
@@ -37,7 +53,7 @@ export function stem(word: string): string {
 export function sentences(text: string): string[] {
   return text
     .replace(/\s+/g, " ")
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/u)
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}"'(])|(?<=[。！？])/u)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 }
@@ -50,15 +66,20 @@ export function paragraphs(text: string): string[] {
 }
 
 export function wordCount(text: string): number {
+  // Unspaced scripts average about two characters per word.
+  if (CJK.test(text)) return Math.ceil([...text].length / 2);
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
 /** Most frequent informative terms, original casing preserved from first occurrence. */
 export function keywords(text: string, limit = 8): string[] {
   const counts = new Map<string, { count: number; display: string }>();
-  for (const raw of text.match(/[\p{L}\p{N}][\p{L}\p{N}-]*/gu) ?? []) {
+  const words = (text.match(/[\p{L}\p{N}][\p{L}\p{N}-]*/gu) ?? []).flatMap((w) =>
+    CJK.test(w) ? cjkWords(w) : [w],
+  );
+  for (const raw of words) {
     const lower = raw.toLowerCase();
-    if (lower.length <= 3 || STOPWORDS.has(lower)) continue;
+    if (!CJK.test(raw) && (lower.length <= 3 || STOPWORDS.has(lower))) continue;
     const key = stem(lower);
     const entry = counts.get(key);
     if (entry) entry.count++;

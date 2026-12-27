@@ -13,6 +13,17 @@ describe("text", () => {
     expect(terms("The price of a product")).toEqual(["pric", "product"]);
   });
 
+  it("handles Japanese and Chinese, which have no spaces", () => {
+    expect(terms("助詞")).toEqual(["助詞"]);
+    expect(overlap(["助詞"], "問題一：助詞を選びなさい。")).toBe(1);
+    expect(sentences("動詞は動作を表します。過去形があります。")).toHaveLength(2);
+    expect(keywords("動詞は動作を表す。動詞は変わる。", 1)).toEqual(["動詞"]);
+  });
+
+  it("splits before accented capitals", () => {
+    expect(sentences("Il pleut. Écoute la pluie.")).toHaveLength(2);
+  });
+
   it("splits sentences on terminal punctuation", () => {
     expect(sentences("One idea. Two ideas! Three?")).toEqual(["One idea.", "Two ideas!", "Three?"]);
   });
