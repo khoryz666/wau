@@ -123,7 +123,7 @@ A busy student in one semester (4 courses, 30 mock exams, 300 graded answers) co
 
 **Decisions**
 
-- The model is configured per job type, so cheap jobs (grading, quizzes) and quality jobs (course map) can use different models.
+- The model is configured per job type, from any provider, so cheap jobs (grading, quizzes) and quality jobs (course map) can use different models. Wau is not bound to any LLM.
 - Generated content is stored and reused. Reviews and repeat quizzes from stored items cost nothing.
 - BYOK lets heavy users pay the AI provider directly.
 

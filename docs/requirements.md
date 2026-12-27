@@ -1,6 +1,6 @@
 # Wau requirements
 
-Version 1.2, 27 December 2026. Owner: hongye.
+Version 1.3, 27 December 2026. Owner: hongye.
 
 Related: [research](research.md), [business model](business-model.md), [brand](brand.md), [flow diagram](diagrams/flow.md), [architecture](diagrams/architecture.md), [ERD](diagrams/erd.md), [wireframes](wireframes/README.md).
 
@@ -241,3 +241,10 @@ Each wireframe was walked through as Aina and as Wei Jie, checking every tap aga
 | Course builds are the most expensive job and drive worst-case cost.                                            | FR-82 counts builds separately with hard caps; weekly credits lowered from 400 to 300 so every plan breaks even (NFR-11).       |
 | Students in the same course rebuild the same map.                                                              | Added FR-26, shared course maps, which also lowers cost and is the main growth loop.                                            |
 | The founder asked for navigation that is easy and intuitive.                                                   | Added section 10, navigation and UX rules, and an example course for first use (UX-08).                                         |
+
+### v1.3, after the founder asked for no dependency on any one LLM
+
+| Finding | Change |
+|---|---|
+| The AI layer was written for one vendor's SDK, and BYOK only accepted that vendor's keys. | NFR-08 now requires provider-neutral AI. FR-83 and FR-84 accept keys from any provider. |
+| Break-even depended on naming specific models. | Plans are priced by cost tier per job (business model), and NFR-12 logs real usage so any model choice can be checked against the tiers. |
