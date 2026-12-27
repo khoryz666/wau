@@ -24,31 +24,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
+  const forget = useCallback(() => {
+    setMe(null);
+    setError(""); // An older load error must not hide the welcome screen.
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       setMe(await api.me());
       setError("");
     } catch (err) {
-      const signedOut = err instanceof ApiError && err.status === 401;
-      if (signedOut) setMe(null);
-      setError(signedOut ? "" : err instanceof Error ? err.message : "Something went wrong.");
+      if (err instanceof ApiError && err.status === 401) forget();
+      else setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [forget]);
 
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => undefined);
     endSession(); // The next student on this device must not resume it.
-    setMe(null);
-  }, []);
+    forget();
+  }, [forget]);
 
   useEffect(() => {
     void refresh();
-    const onSignedOut = () => setMe(null);
-    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
-  }, [refresh]);
+    window.addEventListener(SIGNED_OUT_EVENT, forget);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, forget);
+  }, [refresh, forget]);
 
   return (
     <AuthContext.Provider value={{ me, ready, error, refresh, signOut }}>
