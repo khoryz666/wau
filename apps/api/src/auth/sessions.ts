@@ -15,6 +15,10 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 export function createSession(db: Db, userId: string, now: Date): string {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(now.getTime() + SESSION_DAYS * 86_400_000).toISOString();
+  db.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at < ?").run(
+    userId,
+    now.toISOString(),
+  );
   db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(
     hashToken(token),
     userId,

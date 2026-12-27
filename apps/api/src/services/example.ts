@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Course } from "@wau/core";
+import { localDate, type Course } from "@wau/core";
 import type { Deps } from "../context.js";
 import { addFile, createCourse } from "./courses.js";
 
@@ -24,7 +24,7 @@ const FILES = [
 ];
 
 export async function createExampleCourse(deps: Deps, userId: string): Promise<Course> {
-  const examDate = new Date(deps.now().getTime() + 21 * 86_400_000).toISOString().slice(0, 10);
+  const examDate = localDate(new Date(deps.now().getTime() + 21 * 86_400_000));
   const course = createCourse(deps, userId, {
     title: "Principles of Marketing (sample)",
     kind: "conceptual",

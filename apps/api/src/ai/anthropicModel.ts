@@ -73,6 +73,8 @@ export class AnthropicModel implements StructuredModel {
 
 /** Most specific first. APIConnectionError extends APIError, so it is checked before it. */
 function toHttpError(error: unknown): HttpError {
+  // Students get a short message; the provider's own reason goes to the server log.
+  if (error instanceof Error) console.error(`anthropic call failed: ${error.message}`);
   if (error instanceof Anthropic.AuthenticationError) {
     return new HttpError(502, "The AI key was rejected. Check the key on your profile.", "ai_auth");
   }

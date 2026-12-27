@@ -57,11 +57,16 @@ export function loadApiKey(db: Db, secret: Buffer, userId: string): SavedKey | n
       }
     | undefined;
   if (!row) return null;
-  const decipher = createDecipheriv("aes-256-gcm", secret, row.iv);
-  decipher.setAuthTag(row.tag);
-  const apiKey = Buffer.concat([decipher.update(row.ciphertext), decipher.final()]).toString(
-    "utf8",
-  );
+  let apiKey: string;
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", secret, row.iv);
+    decipher.setAuthTag(row.tag);
+    apiKey = Buffer.concat([decipher.update(row.ciphertext), decipher.final()]).toString("utf8");
+  } catch {
+    // The server secret changed. Losing the key must not lock the student out of everything else.
+    console.error(`cannot decrypt the saved AI key of user ${userId}; was WAU_SECRET changed?`);
+    return null;
+  }
   return { provider: row.provider, apiKey, baseUrl: row.base_url, model: row.model };
 }
 

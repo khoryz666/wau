@@ -154,6 +154,9 @@ export function deleteCourse(deps: Deps, userId: string, courseId: string): void
   deps.db.prepare("DELETE FROM courses WHERE id = ?").run(courseId);
 }
 
+/** Text kept per student across all courses: dozens of full course packs, but not a free disk. */
+const MAX_STORED_CHARS = 20_000_000;
+
 export async function addFile(
   deps: Deps,
   userId: string,
@@ -164,6 +167,17 @@ export async function addFile(
 ): Promise<SourceFile> {
   ownedCourse(deps, userId, courseId);
   const { text, pageCount } = await extractFileText(filename, bytes);
+  const { stored } = deps.db
+    .prepare(
+      "SELECT COALESCE(SUM(f.char_count), 0) AS stored FROM source_files f JOIN courses c ON c.id = f.course_id WHERE c.user_id = ?",
+    )
+    .get(userId) as { stored: number };
+  if (stored + text.length > MAX_STORED_CHARS)
+    throw new HttpError(
+      413,
+      "Your account is out of space for files. Remove some you no longer need.",
+      "storage_full",
+    );
   const id = newId();
   deps.db
     .prepare(

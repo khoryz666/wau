@@ -72,6 +72,7 @@ export class OpenAiCompatibleModel implements StructuredModel {
         );
       }
 
+      if (!res.ok) console.error(`ai provider answered ${res.status} for ${this.ref.model}`);
       if (res.status === 400 && mode === "schema") {
         mode = "json"; // The server may not support JSON Schema output; fall back to JSON mode.
         continue;

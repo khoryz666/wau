@@ -93,13 +93,15 @@ case in `registry.ts`.
 
 ```bash
 npm run build
-NODE_ENV=production WAU_SECRET=$(openssl rand -hex 32) \
-  WAU_WEB_DIST=apps/web/dist node apps/api/dist/index.js   # run from the repository root
+echo "WAU_SECRET=$(openssl rand -hex 32)" >> .env          # once only, then keep it
+NODE_ENV=production WAU_WEB_DIST=apps/web/dist \
+  node apps/api/dist/index.js                              # run from the repository root
 ```
 
 One process serves the API and the web app. Serve it over HTTPS: in production the session cookie
-is marked Secure. Set `WAU_SECRET` (used to encrypt saved keys) and keep
-it stable. Behind a reverse proxy, also set `WAU_TRUST_PROXY=true`. Back up the SQLite file at `WAU_DB_PATH`. Until a payment gateway is integrated, plans
+is marked Secure. `WAU_SECRET` encrypts students' saved AI keys: if it changes, those keys are
+lost and must be entered again. Behind a reverse proxy, also set `WAU_TRUST_PROXY=true`, or all
+students share one sign-in limit. Back up the SQLite file at `WAU_DB_PATH`. Until a payment gateway is integrated, plans
 are recorded with `POST /api/admin/plan` and the `x-admin-token` header (`WAU_ADMIN_TOKEN`).
 
 ## Code conventions

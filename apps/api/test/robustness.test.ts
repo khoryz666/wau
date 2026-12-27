@@ -1,7 +1,8 @@
 // Regression tests for bad input, races and limits: things a normal walk through the app never hits.
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
+import { loadApiKey, saveApiKey } from "../src/auth/keyVault.js";
 import { isPublicAddress, publicFetch } from "../src/lib/publicFetch.js";
 import { waitForJob } from "../src/services/build.js";
 import { courseWithMap, fileForm, harness, json, notes, signUp, type Harness } from "./helpers.js";
@@ -224,5 +225,48 @@ describe("addresses", () => {
     proxied.deps.config.trustProxy = true;
     for (let i = 0; i < 10; i++) await attempt(proxied, i);
     expect(await attempt(proxied, 10)).toBe(401);
+  });
+});
+
+describe("staying up", () => {
+  it("rejects a small document that unpacks to a huge one", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
+    const bomb = zipSync({ "word/document.xml": new Uint8Array(201 * 1024 * 1024) });
+    const res = await h.request("POST", `/api/courses/${course.id}/files`, {
+      cookie,
+      form: fileForm("bomb.docx", Buffer.from(bomb), "notes"),
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it("indexes every foreign key, so deletes do not scan whole tables", () => {
+    const { db } = harness().deps;
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as {
+      name: string;
+    }[];
+    for (const { name } of tables) {
+      const indexed = (db.pragma(`index_list(${name})`) as { name: string }[]).map(
+        (i) => (db.pragma(`index_info(${i.name})`) as { name: string }[])[0]!.name,
+      );
+      for (const fk of db.pragma(`foreign_key_list(${name})`) as { from: string }[])
+        expect(indexed, `${name}.${fk.from}`).toContain(fk.from);
+    }
+  });
+
+  it("still serves a student whose saved key can no longer be decrypted", () => {
+    const h = harness();
+    const { db, config } = h.deps;
+    db.prepare("INSERT INTO users VALUES ('u', 'e', 'x', 'x', 'free', NULL, 'now')").run();
+    const key = { provider: "anthropic" as const, apiKey: "test-key", baseUrl: null, model: null };
+    saveApiKey(db, config.secret, "u", key, h.clock.now);
+    expect(loadApiKey(db, config.secret, "u")?.apiKey).toBe("test-key");
+    expect(loadApiKey(db, Buffer.alloc(32, 1), "u")).toBeNull();
   });
 });

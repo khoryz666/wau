@@ -16,6 +16,7 @@ export function createApp(deps: Deps) {
 
   app.onError((error, c) => {
     if (error instanceof HttpError) {
+      if (error.status === 502) console.error(`${c.req.method} ${c.req.path}`, error.code);
       return c.json({ error: { code: error.code, message: error.message } }, error.status);
     }
     console.error(error);

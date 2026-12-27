@@ -167,7 +167,7 @@ async function runBuild(
   } catch (error) {
     const message =
       error instanceof HttpError ? error.message : "The build failed. Please try again.";
-    if (!(error instanceof HttpError)) console.error("build failed", error);
+    console.error("build failed", error instanceof HttpError ? error.code : error);
     update("failed", 1, message, message);
   }
 }
