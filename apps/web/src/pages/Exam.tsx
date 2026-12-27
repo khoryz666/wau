@@ -27,8 +27,9 @@ export function Exam() {
 
   useEffect(() => {
     if (exam.data) {
-      if (exam.data.exam.status === "submitted")
-        navigate(`/exam/${examId}/results`, { replace: true });
+      const { status, courseId } = exam.data.exam;
+      if (status === "submitted") navigate(`/exam/${examId}/results`, { replace: true });
+      if (status === "abandoned") navigate(`/courses/${courseId}`, { replace: true });
       setAnswers(Object.fromEntries(exam.data.items.map((i) => [i.question.id, i.draft])));
     }
   }, [exam.data, examId, navigate]);
@@ -42,6 +43,7 @@ export function Exam() {
     if (submitting) return;
     setSubmitting(true);
     setError("");
+    for (const t of Object.values(saveTimers.current)) clearTimeout(t); // Sent with the exam below.
     try {
       await api.submitExam(examId, answers);
       navigate(`/exam/${examId}/results`, { replace: true });
@@ -53,8 +55,11 @@ export function Exam() {
 
   const endsAt = exam.data ? new Date(exam.data.endsAt).getTime() : 0;
   const remaining = Math.max(0, endsAt - now);
+  const timedOut = useRef(false);
   useEffect(() => {
-    if (exam.data && exam.data.exam.status === "in_progress" && remaining === 0) void submit();
+    if (exam.data?.exam.status !== "in_progress" || remaining > 0 || timedOut.current) return;
+    timedOut.current = true; // Once only: if it fails, the student retries with the button.
+    void submit();
   }, [remaining, exam.data, submit]);
 
   if (exam.loading && !exam.data)
@@ -125,9 +130,9 @@ export function Exam() {
         <button
           type="button"
           className="button button--primary"
-          onClick={() => (last ? void submit() : setIndex(index + 1))}
+          onClick={() => (last || remaining === 0 ? void submit() : setIndex(index + 1))}
         >
-          {last
+          {last || remaining === 0
             ? answered < items.length
               ? `Submit with ${items.length - answered} blank`
               : "Submit"
