@@ -1,6 +1,6 @@
 # Wau requirements
 
-Version 1.3, 27 December 2026. Owner: hongye.
+Version 1.4, 27 December 2026. Owner: hongye.
 
 Related: [research](research.md), [business model](business-model.md), [brand](brand.md), [flow diagram](diagrams/flow.md), [architecture](diagrams/architecture.md), [ERD](diagrams/erd.md), [wireframes](wireframes/README.md).
 
@@ -244,7 +244,19 @@ Each wireframe was walked through as Aina and as Wei Jie, checking every tap aga
 
 ### v1.3, after the founder asked for no dependency on any one LLM
 
-| Finding | Change |
-|---|---|
-| The AI layer was written for one vendor's SDK, and BYOK only accepted that vendor's keys. | NFR-08 now requires provider-neutral AI. FR-83 and FR-84 accept keys from any provider. |
-| Break-even depended on naming specific models. | Plans are priced by cost tier per job (business model), and NFR-12 logs real usage so any model choice can be checked against the tiers. |
+| Finding                                                                                   | Change                                                                                                                                   |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| The AI layer was written for one vendor's SDK, and BYOK only accepted that vendor's keys. | NFR-08 now requires provider-neutral AI. FR-83 and FR-84 accept keys from any provider.                                                  |
+| Break-even depended on naming specific models.                                            | Plans are priced by cost tier per job (business model), and NFR-12 logs real usage so any model choice can be checked against the tiers. |
+
+### v1.4, UX audit of the built app
+
+Every screen was walked through against section 10, as a new student (sample course) and as a returning one (session, exam, fixes).
+
+| Finding                                                                                                             | Fix                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Results showed a gold Fix button on every wrong answer plus a docked action, breaking "one primary action" (UX-02). | Item buttons are secondary; the dock holds the single primary action: Fix it now, or Fix all. |
+| The course map showed a gold Resume card and a gold Continue button at once.                                        | An unfinished exam makes Resume exam the docked primary action; the card keeps only Abandon.  |
+| Closing a session halfway kept the place, but nothing invited the student back (UX-04).                             | Today shows "Pick up where you left off" with progress.                                       |
+| The set-up screen docked its button over the tab bar.                                                               | Set-up uses the tab layout's dock position.                                                   |
+| UX-09 demanded 16 px for all text, which conflicts with the brand type scale for labels.                            | UX-09 now sets 16 px for body text and 13 px for secondary labels.                            |
