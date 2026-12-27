@@ -5,14 +5,14 @@
  * offline mode work from the same text. A file with no usable text is rejected with a reason the
  * student can act on, instead of silently producing an empty course map.
  */
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { HttpError } from "./errors.js";
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 /** A DOCX is a ZIP: a tiny one can unpack to gigabytes and take the server down. */
-const MAX_UNPACKED_BYTES = 200 * 1024 * 1024;
+const MAX_UNPACKED_BYTES = 100 * 1024 * 1024;
 const MIN_CHARS = 200;
 
 export interface Extracted {
@@ -35,14 +35,8 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
       break;
     }
     case "docx": {
-      if ((await readable(async () => unpackedSize(bytes))) > MAX_UNPACKED_BYTES)
-        throw new HttpError(
-          413,
-          "That document is too large once opened. Split it into smaller files.",
-          "too_large",
-        );
       const { value } = await readable(() =>
-        mammoth.extractRawText({ buffer: Buffer.from(bytes) }),
+        mammoth.extractRawText({ buffer: Buffer.from(textParts(bytes)) }),
       );
       result = { text: tidy(value), pageCount: null };
       break;
@@ -67,23 +61,34 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
   return result;
 }
 
-/** Sum of the sizes the ZIP directory declares, without unpacking anything. */
-function unpackedSize(zip: Uint8Array): number {
+/**
+ * The document repacked with only its XML. The declared sizes cannot be trusted, but fflate never
+ * unpacks past them, so capping their sum caps the memory that mammoth can be made to use.
+ */
+function textParts(zip: Uint8Array): Uint8Array {
   let total = 0;
-  unzipSync(zip, {
+  const parts = unzipSync(zip, {
     filter: (file) => {
+      if (!/\.(xml|rels)$/.test(file.name)) return false;
       total += file.originalSize;
-      return false;
+      if (total > MAX_UNPACKED_BYTES)
+        throw new HttpError(
+          413,
+          "That document is too large once opened. Split it into smaller files.",
+          "too_large",
+        );
+      return true;
     },
   });
-  return total;
+  return zipSync(parts, { level: 0 });
 }
 
 /** A damaged or password-protected file is the student's to fix, not a server fault. */
 async function readable<T>(parse: () => Promise<T>): Promise<T> {
   try {
     return await parse();
-  } catch {
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
     throw new HttpError(
       422,
       "Wau could not open this file. It may be damaged or password protected. Export it again and retry.",

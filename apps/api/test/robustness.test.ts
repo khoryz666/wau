@@ -160,7 +160,7 @@ describe("export", () => {
       await h.request("GET", `/api/concepts/${c.id}/bite`, { cookie });
     const res = await h.request("GET", `/api/courses/${courseId}/export`, { cookie });
     const names = Object.keys(unzipSync(new Uint8Array(await res.arrayBuffer())));
-    expect(names.filter((n) => n.startsWith("bites/"))).toEqual([
+    expect(names.filter((n) => n.startsWith("bites/")).sort()).toEqual([
       "bites/01-助詞.md",
       "bites/02-助詞.md",
     ]);
@@ -239,11 +239,22 @@ describe("staying up", () => {
       }),
     );
     const bomb = zipSync({ "word/document.xml": new Uint8Array(201 * 1024 * 1024) });
-    const res = await h.request("POST", `/api/courses/${course.id}/files`, {
-      cookie,
-      form: fileForm("bomb.docx", Buffer.from(bomb), "notes"),
-    });
-    expect(res.status).toBe(413);
+    const upload = async (bytes: Uint8Array) =>
+      (
+        await h.request("POST", `/api/courses/${course.id}/files`, {
+          cookie,
+          form: fileForm("bomb.docx", Buffer.from(bytes), "notes"),
+        })
+      ).status;
+    expect(await upload(bomb)).toBe(413);
+
+    // The same file claiming to be small must not be unpacked past what it claims.
+    const liar = Buffer.from(bomb);
+    liar.writeUInt32LE(1000, 22);
+    liar.writeUInt32LE(1000, liar.lastIndexOf(Buffer.from([0x50, 0x4b, 1, 2])) + 24);
+    const before = process.resourceUsage().maxRSS;
+    expect(await upload(liar)).toBe(422);
+    expect(process.resourceUsage().maxRSS - before).toBeLessThan(100 * 1024);
   });
 
   it("indexes every foreign key, so deletes do not scan whole tables", () => {
