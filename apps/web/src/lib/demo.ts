@@ -477,7 +477,7 @@ export const demoApi: Api = {
           windowDays: BUILD_LIMIT.free.windowDays,
         },
       },
-      ai: { mode: "offline", label: "Offline draft mode", keyLast4: null },
+      ai: { mode: "offline", label: "Offline draft mode", key: null },
     };
   },
   async deleteAccount() {

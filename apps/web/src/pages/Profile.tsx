@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ErrorNote, Meter, Toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, type Provider } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 const PLAN_NAME = { free: "Free plan", semester: "Semester Pass", monthly: "Monthly Pro" } as const;
@@ -17,6 +17,9 @@ export function Profile() {
   const { me, refresh, signOut } = useAuth();
   const navigate = useNavigate();
   const [key, setKey] = useState("");
+  const [provider, setProvider] = useState<Provider>("anthropic");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [model, setModel] = useState("");
   const [keyError, setKeyError] = useState("");
   const [toast, setToast] = useState("");
   const [showPlans, setShowPlans] = useState(false);
@@ -35,7 +38,12 @@ export function Profile() {
     e.preventDefault();
     setKeyError("");
     try {
-      await api.saveKey(key);
+      await api.saveKey({
+        provider,
+        apiKey: key,
+        baseUrl: provider === "openai-compatible" ? baseUrl : null,
+        model: model.trim() || null,
+      });
       setKey("");
       await refresh();
       setToast("Key saved. Generation now uses your key.");
@@ -127,10 +135,13 @@ export function Profile() {
           <Icon name="key" />
           <h2>Your own AI key</h2>
         </div>
-        {ai.keyLast4 ? (
+        {ai.key ? (
           <>
             <p className="small">
-              Saved key ending in {ai.keyLast4}. Generation uses it and costs no credits.
+              Saved {ai.key.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"} key ending
+              in {ai.key.last4}
+              {ai.key.model ? `, model ${ai.key.model}` : ""}. Generation uses it and costs no
+              credits.
             </p>
             <button
               type="button"
@@ -147,17 +158,72 @@ export function Profile() {
         ) : (
           <form className="stack" onSubmit={saveKey}>
             <p className="small muted">
-              Have an Anthropic API key? Add it for unlimited generation. It is encrypted and never
-              shown again.
+              Use your own key from any AI provider for unlimited generation. It is encrypted and
+              never shown again.
             </p>
+            <div className="field">
+              <span className="field__label" id="provider-label">
+                Provider
+              </span>
+              <div className="chips" role="radiogroup" aria-labelledby="provider-label">
+                <button
+                  type="button"
+                  role="radio"
+                  className="chip"
+                  aria-checked={provider === "anthropic"}
+                  onClick={() => setProvider("anthropic")}
+                >
+                  Anthropic
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  className="chip"
+                  aria-checked={provider === "openai-compatible"}
+                  onClick={() => setProvider("openai-compatible")}
+                >
+                  Other provider
+                </button>
+              </div>
+              {provider === "openai-compatible" && (
+                <span className="hint">
+                  Any service with an OpenAI-compatible API, including local servers.
+                </span>
+              )}
+            </div>
+            {provider === "openai-compatible" && (
+              <label className="field">
+                <span className="field__label">API address</span>
+                <input
+                  className="input"
+                  type="url"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  placeholder="https://api.example.com/v1"
+                  required
+                />
+              </label>
+            )}
             <label className="field">
-              <span className="sr-only">Anthropic API key</span>
+              <span className="field__label">
+                Model {provider === "anthropic" && <span className="muted">(optional)</span>}
+              </span>
+              <input
+                className="input"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="Model name"
+                required={provider === "openai-compatible"}
+                autoComplete="off"
+              />
+            </label>
+            <label className="field">
+              <span className="field__label">API key</span>
               <input
                 className="input"
                 type="password"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                placeholder="sk-ant-..."
                 autoComplete="off"
               />
             </label>

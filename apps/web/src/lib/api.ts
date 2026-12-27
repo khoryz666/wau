@@ -63,10 +63,17 @@ export interface Usage {
   credits: { allowance: number; spent: number; remaining: number; resetsAt: string };
   builds: { limit: number; used: number; remaining: number; windowDays: number };
 }
+export type Provider = "anthropic" | "openai-compatible";
+export interface KeyInfo {
+  provider: Provider;
+  baseUrl: string | null;
+  model: string | null;
+  last4: string;
+}
 export interface Me {
   user: User;
   usage: Usage;
-  ai: { mode: "hosted" | "byok" | "offline"; label: string; keyLast4: string | null };
+  ai: { mode: "hosted" | "byok" | "offline"; label: string; key: KeyInfo | null };
 }
 export interface CourseSummary extends Course {
   conceptCount: number;
@@ -148,7 +155,12 @@ const httpApi = {
   signOut: () => request<{ ok: true }>("POST", "/auth/signout"),
   me: () => request<Me>("GET", "/me"),
   deleteAccount: () => request<{ ok: true }>("DELETE", "/me"),
-  saveKey: (apiKey: string) => request<{ keyLast4: string }>("PUT", "/me/key", { apiKey }),
+  saveKey: (key: {
+    provider: Provider;
+    apiKey: string;
+    baseUrl: string | null;
+    model: string | null;
+  }) => request<{ key: KeyInfo }>("PUT", "/me/key", key),
   deleteKey: () => request<{ ok: true }>("DELETE", "/me/key"),
   memory: () => request<{ entries: MemoryView[] }>("GET", "/me/memory"),
   deleteMemory: (id: string) => request<{ ok: true }>("DELETE", `/me/memory/${id}`),
