@@ -160,6 +160,10 @@ async function runBuild(
       db.prepare(
         "DELETE FROM exams WHERE course_id = ? AND id NOT IN (SELECT exam_id FROM exam_items)",
       ).run(courseId);
+      // A running exam can lose questions whose concept is gone; score it out of what is left.
+      db.prepare(
+        "UPDATE exams SET max_score = (SELECT COUNT(*) FROM exam_items WHERE exam_id = exams.id) WHERE course_id = ? AND status = 'in_progress'",
+      ).run(courseId);
     })();
 
     chargeBuild(deps, userId, ai.mode);
