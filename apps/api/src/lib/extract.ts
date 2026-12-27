@@ -1,0 +1,61 @@
+/**
+ * Text extraction from uploaded files (FR-13, FR-14, FR-15).
+ *
+ * Intent: turn every supported upload into plain text once, at upload time, so generation and
+ * offline mode work from the same text. A file with no usable text is rejected with a reason the
+ * student can act on, instead of silently producing an empty course map.
+ */
+import mammoth from "mammoth";
+import { extractText, getDocumentProxy } from "unpdf";
+import { HttpError } from "./errors.js";
+
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const MIN_CHARS = 200;
+
+export interface Extracted {
+  text: string;
+  pageCount: number | null;
+}
+
+export async function extractFileText(filename: string, bytes: Uint8Array): Promise<Extracted> {
+  if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+    throw new HttpError(413, "That file is over 20 MB. Split it into smaller files.", "too_large");
+  }
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  let result: Extracted;
+  switch (ext) {
+    case "pdf": {
+      const pdf = await getDocumentProxy(new Uint8Array(bytes));
+      const { totalPages, text } = await extractText(pdf, { mergePages: true });
+      result = { text: tidy(text), pageCount: totalPages };
+      break;
+    }
+    case "docx": {
+      const { value } = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+      result = { text: tidy(value), pageCount: null };
+      break;
+    }
+    case "txt":
+    case "md":
+    case "markdown":
+      result = { text: tidy(new TextDecoder().decode(bytes)), pageCount: null };
+      break;
+    default:
+      throw new HttpError(415, "Wau reads PDF, DOCX, TXT and Markdown files.", "unsupported_type");
+  }
+  if (result.text.replace(/\s/g, "").length < MIN_CHARS) {
+    throw new HttpError(
+      422,
+      ext === "pdf"
+        ? "This PDF has no readable text. It may be a scan. Export it with text, or upload the slides instead."
+        : "This file has too little text to study from.",
+      "no_text",
+    );
+  }
+  return result;
+}
+
+/** Normalise line endings and collapse runs of blank lines, keeping paragraph breaks. */
+function tidy(text: string): string {
+  return text.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
