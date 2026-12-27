@@ -1,29 +1,20 @@
 /**
  * A single spaced review (FR-72): one stored question, marked locally, no credits.
- * Intent: quick retrieval with immediate feedback. Used inside a session and on its own route.
+ * Intent: quick retrieval with immediate feedback. Used inside a session.
  */
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import { Dock, TopBar } from "../components/Chrome";
+import { Dock } from "../components/Chrome";
 import { ErrorNote, Loading } from "../components/Feedback";
 import { AnswerInput, Verdict } from "../components/Answer";
 import { api, type AnswerResult } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 
-export function ReviewPage() {
-  const { conceptId = "" } = useParams();
-  const navigate = useNavigate();
-  return <ReviewCard conceptId={conceptId} onDone={() => navigate(-1)} />;
-}
-
 export function ReviewCard({
   conceptId,
   onDone,
-  inSession = false,
 }: {
   conceptId: string;
   onDone: (correct: boolean) => void;
-  inSession?: boolean;
 }) {
   const review = useLoad(() => api.review(conceptId), [conceptId]);
   const [response, setResponse] = useState("");
@@ -50,7 +41,7 @@ export function ReviewCard({
       </main>
     );
   }
-  const { concept, question, courseTitle } = review.data;
+  const { concept, question } = review.data;
 
   async function check() {
     setBusy(true);
@@ -66,7 +57,6 @@ export function ReviewCard({
 
   return (
     <main className="screen screen--flow">
-      {!inSession && <TopBar title={courseTitle} fallback="/" close />}
       <span className="eyebrow">Review: {concept.title}</span>
       <h2>{question.prompt}</h2>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />

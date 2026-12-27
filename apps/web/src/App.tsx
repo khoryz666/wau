@@ -24,7 +24,6 @@ import { Memory } from "./pages/Memory";
 import { NewCourse } from "./pages/NewCourse";
 import { Profile } from "./pages/Profile";
 import { Results } from "./pages/Results";
-import { ReviewPage } from "./pages/Review";
 import { Session } from "./pages/Session";
 import { Teach } from "./pages/Teach";
 import { Today } from "./pages/Today";
@@ -81,7 +80,6 @@ const router = createRouter([
       },
       { path: "/courses/new", element: <NewCourse /> },
       { path: "/learn/:conceptId", element: <BitePage /> },
-      { path: "/review/:conceptId", element: <ReviewPage /> },
       { path: "/teach/:conceptId", element: <Teach /> },
       { path: "/session", element: <Session /> },
       { path: "/exam/:examId", element: <Exam /> },

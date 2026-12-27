@@ -24,9 +24,8 @@ const scenes = [
 ];
 
 describe("Reel", () => {
-  it("steps forward and back by hand and finishes on the last scene", () => {
-    const onFinished = vi.fn();
-    render(<Reel scenes={scenes} onFinished={onFinished} />);
+  it("steps forward and back by hand and stops on the last scene", () => {
+    render(<Reel scenes={scenes} />);
     expect(screen.getByText("Names carry value")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
     expect(screen.getByText("Brand")).toBeInTheDocument();
@@ -35,11 +34,12 @@ describe("Reel", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
     fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
     fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Equity is the premium a name earns.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
   });
 
   it("plays again from the start after the end", () => {
-    render(<Reel scenes={scenes} onFinished={() => undefined} />);
+    render(<Reel scenes={scenes} />);
     for (let i = 0; i < 3; i++)
       fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
@@ -49,7 +49,7 @@ describe("Reel", () => {
 
   it("advances on its own while playing", () => {
     vi.useFakeTimers();
-    render(<Reel scenes={scenes} onFinished={() => undefined} />);
+    render(<Reel scenes={scenes} />);
     act(() => vi.advanceTimersByTime(6000));
     expect(screen.getByText("Two prices")).toBeInTheDocument();
     vi.useRealTimers();

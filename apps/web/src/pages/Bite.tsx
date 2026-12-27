@@ -6,7 +6,7 @@
  * closing of the curiosity gap is the moment learning sticks. Every step fits one screen and has
  * one primary action. Used on its own route and inside a session.
  */
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading, Toast } from "../components/Feedback";
@@ -56,7 +56,6 @@ export function BiteFlow({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
-  const onReelFinished = useCallback(() => undefined, []);
 
   if (bite.loading && !bite.data)
     return (
@@ -146,7 +145,7 @@ export function BiteFlow({
 
       {step === "reel" && (
         <>
-          <Reel scenes={b.reel} onFinished={onReelFinished} />
+          <Reel scenes={b.reel} />
           <Dock flow>
             <button
               type="button"

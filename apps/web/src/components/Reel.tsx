@@ -7,7 +7,7 @@
  * is rushed. With reduced motion the reel does not advance by itself (NFR-03), and the text is
  * always on screen, so it works with sound off.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReelScene } from "@wau/core";
 import { Icon } from "./Icon";
 import { LogoMark } from "./Logo";
@@ -24,11 +24,10 @@ const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window;
 
-export function Reel({ scenes, onFinished }: { scenes: ReelScene[]; onFinished: () => void }) {
+export function Reel({ scenes }: { scenes: ReelScene[] }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !reducedMotion());
   const [narrate, setNarrate] = useState(false);
-  const finished = useRef(false);
   const scene = scenes[index]!;
   const duration = useMemo(() => sceneMs(scene), [scene]);
 
@@ -36,15 +35,11 @@ export function Reel({ scenes, onFinished }: { scenes: ReelScene[]; onFinished: 
     (next: number) => {
       if (next >= scenes.length) {
         setPlaying(false);
-        if (!finished.current) {
-          finished.current = true;
-          onFinished();
-        }
         return;
       }
       setIndex(Math.max(0, next));
     },
-    [scenes.length, onFinished],
+    [scenes.length],
   );
 
   // Auto-advance while playing.
@@ -63,14 +58,6 @@ export function Reel({ scenes, onFinished }: { scenes: ReelScene[]; onFinished: 
     );
     return () => window.speechSynthesis.cancel();
   }, [narrate, scene]);
-
-  // Reaching the last scene by hand also counts as finishing.
-  useEffect(() => {
-    if (index === scenes.length - 1 && !playing && !finished.current) {
-      finished.current = true;
-      onFinished();
-    }
-  }, [index, playing, scenes.length, onFinished]);
 
   return (
     <div className="stack">

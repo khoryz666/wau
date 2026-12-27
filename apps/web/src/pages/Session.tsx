@@ -90,7 +90,7 @@ export function Session() {
           onDone={(_next, _course, correct) => advance(correct)}
         />
       ) : (
-        <ReviewCard key={item.conceptId} conceptId={item.conceptId} inSession onDone={advance} />
+        <ReviewCard key={item.conceptId} conceptId={item.conceptId} onDone={advance} />
       )}
     </div>
   );
