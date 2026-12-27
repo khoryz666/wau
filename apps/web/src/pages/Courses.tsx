@@ -41,7 +41,7 @@ export function Courses() {
                 <span className="small muted">
                   {c.masteredCount} of {c.conceptCount} concepts mastered
                   {c.examDate
-                    ? `. Exam ${new Date(c.examDate).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
+                    ? `. Exam ${new Date(c.examDate).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}`
                     : ""}
                 </span>
               </>

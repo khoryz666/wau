@@ -8,7 +8,14 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { daysUntil, type ExamKind, type Job, type SourceKind } from "@wau/core";
+import {
+  CREDIT_COST,
+  daysUntil,
+  EXAM_FORMAT,
+  type ExamKind,
+  type Job,
+  type SourceKind,
+} from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading, Meter, Toast } from "../components/Feedback";
 import { Icon } from "../components/Icon";
@@ -17,10 +24,10 @@ import { useAuth } from "../lib/auth";
 import { useJob } from "../lib/jobs";
 import { useLoad } from "../lib/useLoad";
 
-const EXAM_OPTIONS: { kind: ExamKind; label: string; detail: string; cost: number }[] = [
-  { kind: "quiz", label: "Quick quiz", detail: "5 questions, 5 minutes", cost: 3 },
-  { kind: "midterm", label: "Midterm", detail: "15 questions, 30 minutes", cost: 8 },
-  { kind: "final", label: "Final", detail: "25 questions, 60 minutes", cost: 12 },
+const EXAM_OPTIONS: { kind: ExamKind; label: string }[] = [
+  { kind: "quiz", label: "Quick quiz" },
+  { kind: "midterm", label: "Midterm" },
+  { kind: "final", label: "Final" },
 ];
 
 export function CourseHome() {
@@ -420,9 +427,11 @@ function CourseMap({
           >
             <div className="stack" style={{ gap: 2 }}>
               <h3>{busy === o.kind ? "Writing your questions" : o.label}</h3>
-              <span className="small muted">{o.detail}</span>
+              <span className="small muted">
+                {EXAM_FORMAT[o.kind].questions} questions, {EXAM_FORMAT[o.kind].minutes} minutes
+              </span>
             </div>
-            <span className="tag">{hosted ? `${o.cost} credits` : "Free"}</span>
+            <span className="tag">{hosted ? `${CREDIT_COST[o.kind]} credits` : "Free"}</span>
           </button>
         ))}
         {error && (

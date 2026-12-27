@@ -5,15 +5,24 @@
  */
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { CREDIT_COST } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading } from "../components/Feedback";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useLoad } from "../lib/useLoad";
+
+const credits = (fixes: number) => {
+  const n = fixes * CREDIT_COST.fix;
+  return `${n} credit${n === 1 ? "" : "s"}`;
+};
 
 export function Results() {
   const { examId = "" } = useParams();
   const navigate = useNavigate();
   const results = useLoad(() => api.results(examId), [examId]);
+  const { me } = useAuth();
+  const hosted = me?.ai.mode === "hosted";
   const [open, setOpen] = useState<string | null>(null);
 
   if (results.loading && !results.data)
@@ -75,6 +84,7 @@ export function Results() {
               style={{ minHeight: 44 }}
             >
               Fix this
+              {hosted && <span className="button__note">{credits(1)}</span>}
             </Link>
             <button
               type="button"
@@ -111,6 +121,7 @@ export function Results() {
             }}
           >
             {wrong.length === 1 ? "Fix it now" : `Fix all ${wrong.length}`}
+            {hosted && <span className="button__note">{credits(wrong.length)}</span>}
           </button>
         ) : (
           <Link to={`/courses/${exam.courseId}`} className="button button--primary">
