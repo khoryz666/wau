@@ -174,7 +174,7 @@ Priority: **M** must, **S** should, **C** could.
 | Layer        | Choice                                     | Why                                                                                             |
 | ------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | Language     | TypeScript everywhere                      | One language across web, API and domain logic; the founder writes TypeScript daily.             |
-| Monorepo     | pnpm workspaces                            | Fast, strict dependency isolation, simple.                                                      |
+| Monorepo     | npm workspaces                             | Ships with Node.js, nothing extra to install.                                                   |
 | Domain       | `packages/core`, no I/O                    | Scheduler, weighting, session planning, prompts and schemas are pure and easy to test.          |
 | API          | Hono on Node.js 22                         | Small, typed, Web-standard requests; testable without a network.                                |
 | Database     | SQLite through better-sqlite3              | Zero setup, fast, one file to back up. The repository layer keeps a move to Postgres contained. |

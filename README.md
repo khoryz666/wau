@@ -39,12 +39,12 @@ docs/         Requirements, research, business model, brand, wireframes, diagram
 
 ## Getting started
 
-Requires Node.js 22 and pnpm 10.
+Requires Node.js 22 with npm. With Nix, `nix develop` (or `direnv allow`) provides both.
 
 ```bash
-pnpm install
+npm install
 cp .env.example .env        # optional: every setting has a development default
-pnpm dev                    # API on :8787, web on :5173
+npm run dev                    # API on :8787, web on :5173
 ```
 
 Open http://localhost:5173, create an account and choose **Try the sample course**.
@@ -79,20 +79,20 @@ case in `registry.ts`.
 
 ## Scripts
 
-| Command                             | What it does                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                          | Run the API and web app with reload                                    |
-| `pnpm test`                         | Run all tests (core, API, web)                                         |
-| `pnpm typecheck`                    | Type-check every package                                               |
-| `pnpm lint`                         | ESLint across the monorepo                                             |
-| `pnpm format`                       | Format with Prettier                                                   |
-| `pnpm build`                        | Build core, API and web                                                |
-| `pnpm --filter @wau/web build:demo` | Build the in-browser demo (no server needed) into `apps/web/dist-demo` |
+| Command                          | What it does                                                           |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`                    | Run the API and web app with reload                                    |
+| `npm test`                       | Run all tests (core, API, web)                                         |
+| `npm run typecheck`              | Type-check every package                                               |
+| `npm run lint`                   | ESLint across the monorepo                                             |
+| `npm run format`                 | Format with Prettier                                                   |
+| `npm run build`                  | Build core, API and web                                                |
+| `npm run build:demo -w @wau/web` | Build the in-browser demo (no server needed) into `apps/web/dist-demo` |
 
 ## Production
 
 ```bash
-pnpm build
+npm run build
 NODE_ENV=production WAU_SECRET=$(openssl rand -hex 32) \
   WAU_WEB_DIST=apps/web/dist node apps/api/dist/index.js   # run from the repository root
 ```

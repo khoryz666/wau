@@ -14,7 +14,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@hono/node-server": "^2.2.0",
-    "@wau/core": "workspace:*",
+    "@wau/core": "*",
     "better-sqlite3": "^13.2.0",
     "fflate": "^0.8.4",
     "hono": "^5.0.6",

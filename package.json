@@ -3,15 +3,18 @@
   "private": true,
   "description": "Wau turns lecture notes and past year papers into a course map, short lessons and mock exams.",
   "type": "module",
-  "packageManager": "pnpm@10.28.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @wau/api --filter @wau/web dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "dev": "trap 'trap - TERM; kill 0' INT TERM EXIT; npm run dev -w @wau/api & npm run dev -w @wau/web & wait",
+    "build": "npm run build -ws",
+    "typecheck": "npm run typecheck -ws",
+    "test": "npm test -ws",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -24,5 +27,10 @@
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "@testing-library/jest-dom": {
+      "vitest": "^4.1.12"
+    }
   }
 }
