@@ -164,11 +164,3 @@ export interface Job {
   message: string;
   error: string | null;
 }
-
-export interface CreditBalance {
-  plan: Plan;
-  allowance: number;
-  spent: number;
-  remaining: number;
-  resetsAt: string;
-}

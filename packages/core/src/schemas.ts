@@ -122,8 +122,14 @@ export function normalizeCourseMap(draft: CourseMapDraft): CourseMapDraft {
   return { bigProblem: clean(draft.bigProblem), modules };
 }
 
-export function normalizeQuestion(q: QuestionDraft): QuestionDraft {
-  const options = q.type === "mcq" ? dedupe(q.options.map(clean)).slice(0, LIMITS.mcqOptions) : [];
+export function normalizeQuestion(draft: QuestionDraft): QuestionDraft {
+  // Without an answer and a choice, a multiple choice question cannot be asked. Ask it openly.
+  const choices = new Set(draft.options.map(clean).filter(Boolean));
+  const q: QuestionDraft =
+    draft.type === "mcq" && (choices.size < 2 || !clean(draft.answer))
+      ? { ...draft, type: "short" }
+      : draft;
+  const options = q.type === "mcq" ? [...choices].slice(0, LIMITS.mcqOptions) : [];
   let answer = clean(q.answer);
   // An mcq whose answer is not one of its options cannot be marked; repair by putting it first.
   if (q.type === "mcq" && !options.includes(answer)) {

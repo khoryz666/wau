@@ -43,4 +43,18 @@ describe("normalizers", () => {
     expect(bite.keyTerms).toEqual(["a", "b"]);
     expect(bite.check.options).toEqual([]);
   });
+
+  it("asks an unusable multiple choice question openly instead", () => {
+    const draft = {
+      conceptIndex: 0,
+      type: "mcq" as const,
+      prompt: "Why?",
+      options: ["Only one"],
+      answer: "Only one",
+      rubric: ["reason"],
+      explanation: "",
+    };
+    expect(normalizeQuestion(draft)).toMatchObject({ type: "short", options: [] });
+    expect(normalizeQuestion({ ...draft, options: ["a", "b"], answer: "" }).type).toBe("short");
+  });
 });
