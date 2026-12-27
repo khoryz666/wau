@@ -38,6 +38,15 @@ describe("Reel", () => {
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
+  it("plays again from the start after the end", () => {
+    render(<Reel scenes={scenes} onFinished={() => undefined} />);
+    for (let i = 0; i < 3; i++)
+      fireEvent.click(screen.getAllByRole("button", { name: "Next scene" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(screen.getByText("Names carry value")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+
   it("advances on its own while playing", () => {
     vi.useFakeTimers();
     render(<Reel scenes={scenes} onFinished={() => undefined} />);

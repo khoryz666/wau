@@ -133,7 +133,10 @@ export function Reel({ scenes, onFinished }: { scenes: ReelScene[]; onFinished: 
           type="button"
           className="icon-button"
           aria-label={playing ? "Pause" : "Play"}
-          onClick={() => setPlaying((p) => !p)}
+          onClick={() => {
+            if (!playing && index === scenes.length - 1) setIndex(0); // Play again from the start.
+            setPlaying(!playing);
+          }}
         >
           <Icon name={playing ? "pause" : "play"} />
         </button>
