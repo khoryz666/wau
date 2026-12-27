@@ -12,8 +12,13 @@ import { api, type AnswerResult } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLoad } from "../lib/useLoad";
 
+/** Keyed so each fix in a queue starts fresh: no answer or verdict left from the one before. */
 export function Fix() {
   const { attemptId = "" } = useParams();
+  return <FixFlow key={attemptId} attemptId={attemptId} />;
+}
+
+function FixFlow({ attemptId }: { attemptId: string }) {
   const [params] = useSearchParams();
   const queue = (params.get("queue") ?? "").split(",").filter(Boolean);
   const navigate = useNavigate();
@@ -26,6 +31,7 @@ export function Fix() {
   const [response, setResponse] = useState("");
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   if (fix.loading && !fix.data)
     return (
@@ -50,7 +56,7 @@ export function Fix() {
   }
 
   return (
-    <main className="screen screen--flow" key={attemptId}>
+    <main className="screen screen--flow">
       <TopBar title={queue.length ? `${queue.length} more to fix` : "Fix"} fallback="/" close />
       <span className="eyebrow">{conceptTitle}</span>
       <div className="card card--gold stack">
@@ -61,6 +67,11 @@ export function Fix() {
       <p>{question.prompt}</p>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />
       {result && <Verdict result={result} type={question.type} />}
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      )}
       <Dock flow>
         {!result ? (
           <button
@@ -69,8 +80,11 @@ export function Fix() {
             disabled={!response.trim() || busy}
             onClick={async () => {
               setBusy(true);
+              setError("");
               try {
                 setResult(await api.answer(question.id, response));
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not check your answer.");
               } finally {
                 setBusy(false);
               }
