@@ -125,6 +125,8 @@ export interface ExamView {
   exam: Exam;
   courseTitle: string;
   endsAt: string;
+  /** Server time when this was sent. */
+  now: string;
   items: { question: PublicQuestion; draft: string }[];
 }
 export interface ExamResults {

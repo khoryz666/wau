@@ -17,7 +17,10 @@ const SAVE_DELAY_MS = 600;
 export function Exam() {
   const { examId = "" } = useParams();
   const navigate = useNavigate();
-  const exam = useLoad(() => api.exam(examId), [examId]);
+  const exam = useLoad(async () => {
+    const view = await api.exam(examId);
+    return { ...view, clockOffset: Date.parse(view.now) - Date.now() };
+  }, [examId]);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +57,7 @@ export function Exam() {
   }, [answers, examId, navigate, submitting]);
 
   const endsAt = exam.data ? new Date(exam.data.endsAt).getTime() : 0;
-  const remaining = Math.max(0, endsAt - now);
+  const remaining = Math.max(0, endsAt - (now + (exam.data?.clockOffset ?? 0)));
   const timedOut = useRef(false);
   useEffect(() => {
     if (exam.data?.exam.status !== "in_progress" || remaining > 0 || timedOut.current) return;

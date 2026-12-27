@@ -148,7 +148,8 @@ export function getExam(deps: Deps, userId: string, examId: string) {
   const endsAt = new Date(
     new Date(exam.startedAt).getTime() + exam.durationMin * 60_000,
   ).toISOString();
-  return { exam, courseTitle: course.title, endsAt, items };
+  // `now` lets the browser count down correctly when its own clock is wrong.
+  return { exam, courseTitle: course.title, endsAt, now: deps.now().toISOString(), items };
 }
 
 export function saveDraft(

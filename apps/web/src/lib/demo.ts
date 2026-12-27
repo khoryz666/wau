@@ -400,6 +400,7 @@ function examView(examId: string): ExamView {
     exam,
     courseTitle: course(exam.courseId).title,
     endsAt: new Date(new Date(exam.startedAt).getTime() + exam.durationMin * 60_000).toISOString(),
+    now: now().toISOString(),
     items,
   };
 }
@@ -587,7 +588,7 @@ export const demoApi: Api = {
     return { course: c };
   },
   async createExampleCourse() {
-    const examDate = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
+    const examDate = localDate(new Date(Date.now() + 21 * 86_400_000));
     const { course: c } = await demoApi.createCourse(
       "Principles of Marketing (sample)",
       "conceptual",
