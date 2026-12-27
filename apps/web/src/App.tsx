@@ -13,7 +13,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { TabBar } from "./components/Chrome";
-import { Loading } from "./components/Feedback";
+import { ErrorNote, Loading } from "./components/Feedback";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { BitePage } from "./pages/Bite";
 import { CourseHome } from "./pages/CourseHome";
@@ -31,11 +31,17 @@ import { Today } from "./pages/Today";
 import { Welcome } from "./pages/Welcome";
 
 function RequireAuth() {
-  const { me, ready } = useAuth();
+  const { me, ready, error, refresh } = useAuth();
   if (!ready)
     return (
       <main className="screen">
         <Loading label="Opening Wau" />
+      </main>
+    );
+  if (!me && error)
+    return (
+      <main className="screen">
+        <ErrorNote message={error} onRetry={() => void refresh()} />
       </main>
     );
   if (!me) return <Welcome />;

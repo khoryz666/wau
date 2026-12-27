@@ -11,6 +11,8 @@ import { endSession } from "./session";
 interface AuthState {
   me: Me | null;
   ready: boolean;
+  /** Set when the profile could not be loaded, which is not the same as being signed out. */
+  error: string;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -20,12 +22,16 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
     try {
       setMe(await api.me());
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setMe(null);
+      setError("");
+    } catch (err) {
+      const signedOut = err instanceof ApiError && err.status === 401;
+      if (signedOut) setMe(null);
+      setError(signedOut ? "" : err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setReady(true);
     }
@@ -45,7 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <AuthContext.Provider value={{ me, ready, refresh, signOut }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ me, ready, error, refresh, signOut }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 
