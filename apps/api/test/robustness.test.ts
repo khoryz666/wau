@@ -67,6 +67,33 @@ describe("exams", () => {
 });
 
 describe("hosted spending limits", () => {
+  it("charges a fix once until its question is answered", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { modules } = await json(await h.request("GET", `/api/courses/${courseId}`, { cookie }));
+    const { check } = await json(
+      await h.request("GET", `/api/concepts/${modules[0].concepts[0].id}/bite`, { cookie }),
+    );
+    const answer = async (id: string) =>
+      json(
+        await h.request("POST", `/api/questions/${id}/answer`, { cookie, json: { response: "x" } }),
+      );
+    const { attemptId } = await answer(check.id);
+    h.ai.mode = "hosted";
+    const open = async () =>
+      json(await h.request("POST", `/api/attempts/${attemptId}/fix`, { cookie }));
+    const spent = async () =>
+      (await json(await h.request("GET", "/api/me", { cookie }))).usage.credits.spent;
+    const [first, parallel] = await Promise.all([open(), open()]);
+    expect(parallel).toEqual(first);
+    expect(await open()).toEqual(first);
+    expect(await spent()).toBe(1);
+    await answer(first.question.id);
+    expect((await open()).question.id).not.toBe(first.question.id);
+    expect(await spent()).toBe(2);
+  });
+
   it("does not let parallel requests share the same last credits", async () => {
     const h = harness();
     const cookie = await signUp(h);
@@ -184,6 +211,12 @@ describe("rebuilding a map", () => {
       cookie,
       json: { response: "wrong" },
     });
+    const { exam } = await json(
+      await h.request("POST", `/api/courses/${courseId}/exams`, {
+        cookie,
+        json: { kind: "midterm" },
+      }),
+    );
     h.deps.db.prepare("UPDATE concepts SET title = 'Dropped' WHERE id = ?").run(before[1].id);
     const { job } = await json(
       await h.request("POST", `/api/courses/${courseId}/build`, { cookie }),
@@ -194,6 +227,9 @@ describe("rebuilding a map", () => {
     expect(after[0]).toMatchObject({ id: before[0].id, studied: true });
     expect(after[1].id).not.toBe(before[1].id);
     expect(h.deps.db.prepare("SELECT COUNT(*) AS n FROM bites").get()).toEqual({ n: 1 });
+    const running = await json(await h.request("GET", `/api/exams/${exam.id}`, { cookie }));
+    expect(running.items.length).toBeLessThan(15);
+    expect(running.exam.maxScore).toBe(running.items.length);
   });
 });
 

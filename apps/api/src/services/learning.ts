@@ -359,35 +359,59 @@ export async function teachBack(deps: Deps, user: User, conceptId: string, expla
 
 // ---------- fix ----------
 
+const fixing = new Map<string, Promise<Fix>>();
+type Fix = { explanation: string; questionId: string };
+
 export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
   const row = deps.db
     .prepare("SELECT * FROM attempts WHERE id = ? AND user_id = ?")
-    .get(attemptId, user.id) as Record<string, string> | undefined;
+    .get(attemptId, user.id) as Record<string, string | null> | undefined;
   if (!row) throw notFound("Answer");
   const question = ownedQuestion(deps, user.id, row.question_id!);
   const { concept, course, excerpt } = ownedConcept(deps, user.id, question.conceptId);
-  const ai = deps.aiFor(user.id);
-  const misconception = row.misconception || `Answered "${row.response}" to: ${question.prompt}`;
-  const fix = await spend(deps, user, "fix", ai.mode, () =>
-    ai.generator.fixMisconception({
-      course: courseContext(deps, user.id, course),
-      concept: conceptContext(concept, excerpt),
-      misconception,
-    }),
-  );
-  const newQuestion = insertQuestion(
-    deps,
-    course.id,
-    concept.id,
-    normalizeQuestion({ ...fix.question, conceptIndex: 0 }),
-    "fix",
-  );
+  const fix =
+    unusedFix(deps, row.fix ?? null) ??
+    (await once(fixing, attemptId, async () => {
+      const ai = deps.aiFor(user.id);
+      const misconception =
+        row.misconception || `Answered "${row.response}" to: ${question.prompt}`;
+      const draft = await spend(deps, user, "fix", ai.mode, () =>
+        ai.generator.fixMisconception({
+          course: courseContext(deps, user.id, course),
+          concept: conceptContext(concept, excerpt),
+          misconception,
+        }),
+      );
+      return deps.db.transaction(() => {
+        const fresh = normalizeQuestion({ ...draft.question, conceptIndex: 0 });
+        const saved: Fix = {
+          explanation: draft.explanation.trim(),
+          questionId: insertQuestion(deps, course.id, concept.id, fresh, "fix").id,
+        };
+        deps.db
+          .prepare("UPDATE attempts SET fix = ? WHERE id = ?")
+          .run(JSON.stringify(saved), attemptId);
+        return saved;
+      })();
+    }));
   return {
     conceptId: concept.id,
     conceptTitle: concept.title,
-    explanation: fix.explanation.trim(),
-    question: publicQuestion(newQuestion),
+    explanation: fix.explanation,
+    question: publicQuestion(ownedQuestion(deps, user.id, fix.questionId)),
   };
+}
+
+/** A fix already paid for whose question is still unanswered, so reloading the page is free. */
+function unusedFix(deps: Deps, stored: string | null): Fix | null {
+  if (!stored) return null;
+  const fix = JSON.parse(stored) as Fix;
+  const waiting = deps.db
+    .prepare(
+      "SELECT 1 FROM questions q WHERE q.id = ? AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.question_id = q.id)",
+    )
+    .get(fix.questionId);
+  return waiting ? fix : null;
 }
 
 // ---------- review (no AI, no credits: FR-72) ----------

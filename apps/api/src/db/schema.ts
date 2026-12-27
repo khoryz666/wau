@@ -240,4 +240,8 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX jobs_user ON jobs(user_id);
   CREATE INDEX jobs_course ON jobs(course_id);
   `,
+  `
+  -- v4: the fix written for a wrong answer, as JSON { explanation, questionId }.
+  ALTER TABLE attempts ADD COLUMN fix TEXT;
+  `,
 ];
