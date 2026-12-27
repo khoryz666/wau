@@ -1,6 +1,6 @@
 # Wau requirements
 
-Version 1.0, 27 December 2026. Owner: hongye.
+Version 1.1, 27 December 2026. Owner: hongye.
 
 Related: [research](research.md), [business model](business-model.md), [brand](brand.md), [flow diagram](diagrams/flow.md), [architecture](diagrams/architecture.md), [ERD](diagrams/erd.md), [wireframes](wireframes/README.md).
 
@@ -56,6 +56,8 @@ Priority: **M** must, **S** should, **C** could.
 | FR-12 | A student uploads files to a course and marks each as lecture notes or past paper. | M |
 | FR-13 | Supported file types: PDF (with a text layer), DOCX, TXT and Markdown, up to 20 MB each. | M |
 | FR-14 | Wau extracts text from each file and shows the page or character count. | M |
+| FR-15 | A file with no extractable text (for example a scanned PDF) is rejected with a clear message that says why. | M |
+| FR-16 | Today and Courses show an empty state that leads to creating the first course. | M |
 
 ### 5.3 Course map
 
@@ -63,28 +65,31 @@ Priority: **M** must, **S** should, **C** could.
 |---|---|---|
 | FR-20 | Wau generates a course map from the notes: the big problem (one or two sentences), 3 to 8 modules, and 2 to 8 concepts per module. | M |
 | FR-21 | Each concept has a title, why it matters, a hook question and a reference to its source section. | M |
-| FR-22 | Each concept has an exam weight from 0 to 1, computed from how often its terms appear in the past papers. | M |
+| FR-22 | Each concept stores how many past papers mention it and an exam weight from 0 to 1 derived from that count. The map and Today show the count in words, for example "In 4 of 5 past papers". | M |
 | FR-23 | The map screen shows the big problem first, then modules, then concepts with weight and mastery. | M |
 | FR-24 | Map generation runs as a background job. The screen shows progress and can be left and resumed. | M |
+| FR-25 | Adding files after a map exists offers a rebuild that keeps progress for concepts with the same title. | C |
 
 ### 5.4 Bites
 
 | ID | Requirement | P |
 |---|---|---|
 | FR-30 | A bite is generated for a concept when the student first opens it, then stored. | M |
-| FR-31 | A bite starts with the hook question. The student guesses before seeing the content. | M |
+| FR-31 | A bite starts with the hook question. The student guesses before seeing the content, or skips the guess. | M |
 | FR-32 | A bite has a reel of 4 to 6 animated scenes, each with a headline of at most 8 words and a line of at most 20 words. | M |
 | FR-33 | Reels can be narrated with the device's speech engine and can be paused, replayed and stepped through by hand. | S |
 | FR-34 | A bite has a short text of at most 120 words. | M |
-| FR-35 | A bite ends with a recall check question, marked immediately with an explanation. | M |
+| FR-35 | A bite ends with a recall check question, marked immediately with an explanation. The check joins the course's question bank so it can be reused in reviews. | M |
 | FR-36 | Language courses use example sentences and usage contrasts in reels and checks. | M |
+| FR-37 | Next bite opens the next unstudied concept in map order. | M |
+| FR-38 | A student can flag a bite or question as wrong. Flagged questions leave reviews and exams. | M |
 
 ### 5.5 Teach-back
 
 | ID | Requirement | P |
 |---|---|---|
 | FR-40 | After a bite the student can explain the concept in their own words. | M |
-| FR-41 | Wau scores the explanation against the source, lists missing or wrong points, and gives one-line feedback. | M |
+| FR-41 | Wau scores the explanation from 0 to 10 against the source, lists missing or wrong points, and gives one-line feedback. A score under 6 adds a misconception to memory. | M |
 
 ### 5.6 Mock quizzes and exams
 
@@ -95,8 +100,9 @@ Priority: **M** must, **S** should, **C** could.
 | FR-52 | Question types: multiple choice and short answer for all courses; cloze and translation for language courses. | M |
 | FR-53 | Multiple choice and cloze are marked locally. Short answer and translation are marked by the AI against a rubric. | M |
 | FR-54 | Results show the score, each question's feedback and the misconception behind each wrong answer. | M |
-| FR-55 | Each wrong answer has a Fix action that gives a targeted re-explanation and one new question on the same concept. | M |
+| FR-55 | Each wrong answer has a Fix action that gives a targeted re-explanation and one new question on the same concept. Results also offer Fix all. | M |
 | FR-56 | A timer shows remaining time. Time running out submits the exam. | S |
+| FR-57 | An unfinished exam is saved and can be resumed or abandoned. | S |
 
 ### 5.7 Learner memory and spaced review
 
@@ -107,7 +113,7 @@ Priority: **M** must, **S** should, **C** could.
 | FR-62 | Every generation request includes the course's unresolved misconceptions and strengths. | M |
 | FR-63 | Each studied concept has a review schedule (spaced repetition). Correct recall lengthens the interval; a miss shortens it. | M |
 | FR-64 | Each concept has a mastery level from 0 to 1 shown on the map. | M |
-| FR-65 | A student can view and delete memory entries. | S |
+| FR-65 | A student can view and delete memory entries. | M |
 
 ### 5.8 Today
 
@@ -123,7 +129,7 @@ Priority: **M** must, **S** should, **C** could.
 | ID | Requirement | P |
 |---|---|---|
 | FR-80 | Plans: Free, Semester Pass, Monthly Pro. | M |
-| FR-81 | Generation jobs cost credits: course map 20, bite 1, mock quiz 2, midterm 4, final 6, AI-marked answer 1, teach-back 1, fix 1. | M |
+| FR-81 | Generation jobs cost credits: course map 20, bite 1, quick quiz 3, midterm 8, final 12, teach-back 1, fix 1. Exam prices include marking. The cost is shown on the button before the student starts. | M |
 | FR-82 | Weekly credits: Free 40, paid plans 400. The balance and next reset are always visible on the profile screen. | M |
 | FR-83 | A student can save their own Anthropic API key. With a key saved, generation uses it and costs no credits. | M |
 | FR-84 | Saved keys are encrypted at rest and never returned by the API; only the last four characters are shown. | M |
@@ -149,6 +155,7 @@ Priority: **M** must, **S** should, **C** could.
 | NFR-07 | The app runs without any AI key in an offline draft mode that builds maps, bites and questions from the notes with simple rules. Used for development, tests and demos. |
 | NFR-08 | The AI model for each job type is set by configuration. |
 | NFR-09 | Code is TypeScript in strict mode, linted, formatted and tested. Each module states its intent in a header comment. |
+| NFR-10 | Sign-in and sign-up are rate limited per IP address to slow password guessing. |
 
 ## 7. Technology
 
@@ -174,3 +181,26 @@ Priority: **M** must, **S** should, **C** could.
 6. Credits are charged for hosted AI only, never for BYOK or offline mode.
 7. Export returns a ZIP containing the course map, bites, questions and attempts.
 8. All tests pass, the TypeScript build is clean and lint passes.
+
+## 9. Audit log
+
+### v1.1, after the wireframe walk-through
+
+Each wireframe was walked through as Aina and as Wei Jie, checking every tap against a requirement. Gaps found and fixed:
+
+| Gap found | Fix |
+|---|---|
+| Today and Courses had no state for a brand new student. | Added FR-16, empty states. |
+| A scanned PDF would silently produce an empty map. | Added FR-15, reject files with no text and say why. |
+| Today says "In 4 of 5 past papers", but FR-22 only stored a weight. | FR-22 now stores the paper count too. |
+| The hook screen forced a guess, which blocks a tired student. | FR-31 allows skipping. |
+| Reviews need stored questions, but nothing put bite checks in the bank. | FR-35 adds checks to the question bank. |
+| "Next bite" had no defined order. | Added FR-37, map order. |
+| The business model promises error flagging; no requirement covered it. | Added FR-38. |
+| Teach-back showed "7 of 10" with no defined scale or memory effect. | FR-41 defines the scale and threshold. |
+| Results showed "Fix both"; FR-55 only had a single fix. | FR-55 adds Fix all. |
+| Charging per marked answer during an exam would surprise students mid-exam. | FR-81 prices exams with marking included and shows the cost up front. |
+| Memory transparency is key for trust, but was only a "should". | FR-65 raised to must. |
+| Leaving an exam halfway lost all answers. | Added FR-57. |
+| Rebuilding the map after new uploads was undefined. | Added FR-25 as a "could" for a later release. |
+| Sign-in had no protection against guessing. | Added NFR-10. |
