@@ -224,4 +224,8 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX ai_usage_user ON ai_usage(user_id, created_at);
   `,
+  `
+  -- v3: look up which exam a question belongs to.
+  CREATE INDEX exam_items_question ON exam_items(question_id);
+  `,
 ];

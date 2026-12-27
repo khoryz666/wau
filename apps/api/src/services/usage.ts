@@ -1,13 +1,12 @@
 /**
  * Credits and course build caps (FR-81, FR-82, NFR-11).
  *
- * Intent: check before spending, record after success. A failed AI call never costs the student
- * anything. BYOK and offline mode are free. The caps here are what keeps every plan at or above
+ * Intent: hold the price while the AI works, record it after success. A failed AI call never costs
+ * the student anything, and parallel requests cannot all pass on the same last credits. BYOK and offline mode are free. The caps here are what keeps every plan at or above
  * break-even, so they are enforced on the server, never only in the UI.
  */
 import {
   BUILD_LIMIT,
-  CREDIT_COST,
   WEEKLY_ALLOWANCE,
   buildWindowStart,
   costOf,
@@ -53,27 +52,47 @@ export function usageFor(deps: Deps, user: User): Usage {
   };
 }
 
-export function assertCanSpend(deps: Deps, user: User, job: Chargeable, mode: AiMode): void {
+/** Credits held by work still running, per user. */
+const held = new Map<string, number>();
+
+/** Run `work` and charge for it if it succeeds. Throws before starting when credits are short. */
+export async function spend<T>(
+  deps: Deps,
+  user: User,
+  job: Chargeable,
+  mode: AiMode,
+  work: () => Promise<T>,
+): Promise<T> {
   const cost = costOf(job, mode);
-  if (cost === 0) return;
-  const { credits } = usageFor(deps, user);
-  if (credits.remaining < cost) {
+  if (cost === 0) return work();
+  const already = held.get(user.id) ?? 0;
+  const available = Math.max(0, usageFor(deps, user).credits.remaining - already);
+  if (available < cost) {
     throw outOfCredits(
-      `This needs ${cost} credits and you have ${credits.remaining}. Credits reset on Monday. Your saved bites and reviews still work.`,
+      `This needs ${cost} credits and you have ${available}. Credits reset on Monday. Your saved bites and reviews still work.`,
     );
   }
-}
-
-export function charge(deps: Deps, user: User, job: Chargeable, mode: AiMode): void {
-  const cost = costOf(job, mode);
-  if (cost === 0) return;
-  record(deps, user.id, "credits", cost, job);
+  held.set(user.id, already + cost);
+  try {
+    const result = await work();
+    record(deps, user.id, "credits", cost, job);
+    return result;
+  } finally {
+    const left = held.get(user.id)! - cost;
+    if (left > 0) held.set(user.id, left);
+    else held.delete(user.id);
+  }
 }
 
 export function assertCanBuild(deps: Deps, user: User, mode: AiMode): void {
   if (mode !== "hosted") return;
   const { builds } = usageFor(deps, user);
-  if (builds.remaining === 0) {
+  const { running } = deps.db
+    .prepare(
+      "SELECT COUNT(*) AS running FROM jobs WHERE user_id = ? AND status IN ('queued','running')",
+    )
+    .get(user.id) as { running: number };
+  if (builds.remaining - running <= 0) {
     throw outOfCredits(
       `You have used all ${builds.limit} course builds for this period. Join a classmate's shared map, or add your own AI key.`,
     );
@@ -106,5 +125,3 @@ function sumSince(deps: Deps, userId: string, kind: "credits" | "build", since: 
     .get(userId, kind, since.toISOString()) as { total: number };
   return row.total;
 }
-
-export { CREDIT_COST };

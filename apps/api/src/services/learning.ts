@@ -27,14 +27,19 @@ import {
 } from "@wau/core";
 import type { Deps } from "../context.js";
 import { publicQuestion, toBite, toConcept, toQuestion } from "../db/rows.js";
-import { notFound } from "../lib/errors.js";
+import { badRequest, notFound } from "../lib/errors.js";
 import { newId } from "../lib/ids.js";
+import { once } from "../lib/once.js";
 import { courseContext, ownedCourse } from "./courses.js";
 import { addMemory, resolveMisconceptions } from "./memory.js";
 import { recordRecall, recordTeachback } from "./progress.js";
-import { assertCanSpend, charge } from "./usage.js";
+import { spend } from "./usage.js";
 
 const TEACHBACK_WEAK = 6;
+
+/** SQL test on a question `q`: it belongs to an exam the student is still taking. */
+export const IN_LIVE_EXAM = `EXISTS (SELECT 1 FROM exam_items i JOIN exams e ON e.id = i.exam_id
+  WHERE i.question_id = q.id AND e.status = 'in_progress')`;
 
 // ---------- lookups with ownership checks ----------
 
@@ -103,12 +108,27 @@ export function insertQuestion(
 
 // ---------- bites ----------
 
+const writingBites = new Map<string, Promise<Bite>>();
+
 export async function getOrCreateBite(deps: Deps, user: User, conceptId: string) {
+  const { concept, course } = ownedConcept(deps, user.id, conceptId);
+  const bite =
+    findBite(deps, conceptId) ??
+    (await once(writingBites, conceptId, () => writeBite(deps, user, conceptId)));
+  const check = ownedQuestion(deps, user.id, bite.checkQuestionId);
+  return {
+    concept,
+    courseTitle: course.title,
+    bite,
+    check: publicQuestion(check),
+    next: nextConceptId(deps, user.id, concept),
+  };
+}
+
+async function writeBite(deps: Deps, user: User, conceptId: string): Promise<Bite> {
   const { concept, course, excerpt } = ownedConcept(deps, user.id, conceptId);
-  let bite = findBite(deps, conceptId);
-  if (!bite) {
-    const ai = deps.aiFor(user.id);
-    assertCanSpend(deps, user, "bite", ai.mode);
+  const ai = deps.aiFor(user.id);
+  return spend(deps, user, "bite", ai.mode, async () => {
     const neighbours = (
       deps.db
         .prepare("SELECT title FROM concepts WHERE course_id = ? AND id != ? ORDER BY position")
@@ -121,9 +141,8 @@ export async function getOrCreateBite(deps: Deps, user: User, conceptId: string)
         neighbours,
       }),
     );
-    // Another request may have created the bite while this one waited on the AI.
-    bite = findBite(deps, conceptId);
-    if (!bite) {
+    deps.db.transaction(() => {
+      ownedConcept(deps, user.id, conceptId); // It may have been deleted while the AI was writing.
       const check = insertQuestion(
         deps,
         course.id,
@@ -144,18 +163,9 @@ export async function getOrCreateBite(deps: Deps, user: User, conceptId: string)
           check.id,
           deps.now().toISOString(),
         );
-      charge(deps, user, "bite", ai.mode);
-      bite = findBite(deps, conceptId)!;
-    }
-  }
-  const check = ownedQuestion(deps, user.id, bite.checkQuestionId);
-  return {
-    concept,
-    courseTitle: course.title,
-    bite,
-    check: publicQuestion(check),
-    next: nextConceptId(deps, user.id, concept),
-  };
+    })();
+    return findBite(deps, conceptId)!;
+  });
 }
 
 function findBite(deps: Deps, conceptId: string): Bite | null {
@@ -185,6 +195,8 @@ export interface AnswerResult extends GradeResult {
   mastery: number;
 }
 
+const answering = new Map<string, Promise<AnswerResult>>();
+
 /** Mark one answer outside an exam (bite checks, reviews, fix questions) and update progress and memory. */
 export async function answerQuestion(
   deps: Deps,
@@ -194,8 +206,24 @@ export async function answerQuestion(
 ): Promise<AnswerResult> {
   const question = ownedQuestion(deps, user.id, questionId);
   const { concept, course, excerpt } = ownedConcept(deps, user.id, question.conceptId);
-  const grade = await gradeOne(deps, user, course, concept, excerpt, question, response);
-  return recordAnswer(deps, user, course, concept, question, response, grade, null);
+  const live = deps.db
+    .prepare(`SELECT 1 FROM questions q WHERE q.id = ? AND ${IN_LIVE_EXAM}`)
+    .get(questionId);
+  if (live) throw badRequest("This question is in an exam you have not finished.");
+  return once(answering, questionId, async () => {
+    // The price of a bite or fix covers AI marking once. Later tries are marked locally, so
+    // answering the same question in a loop cannot run up an unlimited bill (NFR-11).
+    const answered = deps.db
+      .prepare("SELECT 1 FROM attempts WHERE question_id = ? LIMIT 1")
+      .get(questionId);
+    const grade =
+      answered && deps.aiFor(user.id).mode === "hosted"
+        ? gradeLocally(question, response)
+        : await gradeOne(deps, user, course, concept, excerpt, question, response);
+    return deps.db.transaction(() =>
+      recordAnswer(deps, user, course, concept, question, response, grade, null),
+    )();
+  });
 }
 
 export async function gradeOne(
@@ -282,15 +310,15 @@ export function recordAnswer(
 export async function teachBack(deps: Deps, user: User, conceptId: string, explanation: string) {
   const { concept, course, excerpt } = ownedConcept(deps, user.id, conceptId);
   const ai = deps.aiFor(user.id);
-  assertCanSpend(deps, user, "teachback", ai.mode);
-  const result = normalizeTeachback(
-    await ai.generator.checkTeachback({
-      course: courseContext(deps, user.id, course),
-      concept: conceptContext(concept, excerpt),
-      explanation,
-    }),
+  const result = await spend(deps, user, "teachback", ai.mode, async () =>
+    normalizeTeachback(
+      await ai.generator.checkTeachback({
+        course: courseContext(deps, user.id, course),
+        concept: conceptContext(concept, excerpt),
+        explanation,
+      }),
+    ),
   );
-  charge(deps, user, "teachback", ai.mode);
   deps.db
     .prepare(
       "INSERT INTO teachbacks (id, user_id, concept_id, explanation, score, missing, feedback, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -339,13 +367,14 @@ export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
   const question = ownedQuestion(deps, user.id, row.question_id!);
   const { concept, course, excerpt } = ownedConcept(deps, user.id, question.conceptId);
   const ai = deps.aiFor(user.id);
-  assertCanSpend(deps, user, "fix", ai.mode);
   const misconception = row.misconception || `Answered "${row.response}" to: ${question.prompt}`;
-  const fix = await ai.generator.fixMisconception({
-    course: courseContext(deps, user.id, course),
-    concept: conceptContext(concept, excerpt),
-    misconception,
-  });
+  const fix = await spend(deps, user, "fix", ai.mode, () =>
+    ai.generator.fixMisconception({
+      course: courseContext(deps, user.id, course),
+      concept: conceptContext(concept, excerpt),
+      misconception,
+    }),
+  );
   const newQuestion = insertQuestion(
     deps,
     course.id,
@@ -353,7 +382,6 @@ export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
     normalizeQuestion({ ...fix.question, conceptIndex: 0 }),
     "fix",
   );
-  charge(deps, user, "fix", ai.mode);
   return {
     conceptId: concept.id,
     conceptTitle: concept.title,
@@ -370,7 +398,7 @@ export function reviewQuestion(deps: Deps, userId: string, conceptId: string) {
   const row = deps.db
     .prepare(
       `SELECT q.*, (SELECT MAX(a.created_at) FROM attempts a WHERE a.question_id = q.id AND a.user_id = ?) AS last
-       FROM questions q WHERE q.concept_id = ? AND q.flagged = 0 AND q.type IN ('mcq','cloze')
+       FROM questions q WHERE q.concept_id = ? AND q.flagged = 0 AND q.type IN ('mcq','cloze') AND NOT ${IN_LIVE_EXAM}
        ORDER BY last IS NOT NULL, last LIMIT 1`,
     )
     .get(userId, conceptId);

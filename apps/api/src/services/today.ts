@@ -13,13 +13,14 @@ import {
 } from "@wau/core";
 import type { Deps } from "../context.js";
 import { toProgress } from "../db/rows.js";
+import { IN_LIVE_EXAM } from "./learning.js";
 
 export function todayFor(deps: Deps, userId: string, minutes: SessionLength) {
   const now = deps.now();
   const rows = deps.db
     .prepare(
       `SELECT k.id, k.course_id, k.title, k.weight, k.paper_hits, k.position, c.title AS course_title, c.exam_date,
-         EXISTS (SELECT 1 FROM questions q WHERE q.concept_id = k.id AND q.flagged = 0 AND q.type IN ('mcq','cloze')) AS has_question,
+         EXISTS (SELECT 1 FROM questions q WHERE q.concept_id = k.id AND q.flagged = 0 AND q.type IN ('mcq','cloze') AND NOT ${IN_LIVE_EXAM}) AS has_question,
          p.concept_id AS p_concept, p.mastery, p.ease, p.interval_days, p.reps, p.lapses, p.due_at, p.studied_at
        FROM concepts k JOIN courses c ON c.id = k.course_id
        LEFT JOIN concept_progress p ON p.concept_id = k.id AND p.user_id = c.user_id

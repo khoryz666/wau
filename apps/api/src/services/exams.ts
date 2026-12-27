@@ -22,9 +22,10 @@ import type { Deps } from "../context.js";
 import { publicQuestion, toAttempt, toConcept, toExam, toQuestion } from "../db/rows.js";
 import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { newId } from "../lib/ids.js";
+import { once } from "../lib/once.js";
 import { courseContext, ownedCourse, sourceTexts } from "./courses.js";
 import { conceptContext, gradeOne, insertQuestion, recordAnswer } from "./learning.js";
-import { assertCanSpend, charge } from "./usage.js";
+import { spend } from "./usage.js";
 
 const STYLE_SAMPLE_CHARS = 6000;
 /** How many concepts an exam draws from, so questions stay focused. */
@@ -38,7 +39,14 @@ function typesFor(kind: CourseKind, exam: ExamKind): QuestionType[] {
     : ["mcq", "short", "mcq", "short", "mcq"];
 }
 
+const creating = new Map<string, Promise<ReturnType<typeof getExam>>>();
+
 export async function createExam(deps: Deps, user: User, courseId: string, kind: ExamKind) {
+  ownedCourse(deps, user.id, courseId);
+  return once(creating, courseId, () => writeExam(deps, user, courseId, kind));
+}
+
+async function writeExam(deps: Deps, user: User, courseId: string, kind: ExamKind) {
   const course = ownedCourse(deps, user.id, courseId);
   const active = deps.db
     .prepare("SELECT id FROM exams WHERE course_id = ? AND status = 'in_progress'")
@@ -71,44 +79,43 @@ export async function createExam(deps: Deps, user: User, courseId: string, kind:
 
   const format = EXAM_FORMAT[kind];
   const ai = deps.aiFor(user.id);
-  assertCanSpend(deps, user, kind, ai.mode);
   const styleSample = sourceTexts(deps, courseId, "past_paper")
     .map((p) => p.text)
     .join("\n\n")
     .slice(0, STYLE_SAMPLE_CHARS);
-  const drafts = await ai.generator.writeQuestions({
-    course: courseContext(deps, user.id, course),
-    concepts: ranked.map((r) => conceptContext(r.concept, r.excerpt)),
-    count: format.questions,
-    types: typesFor(course.kind, kind),
-    styleSample,
-  });
-  if (drafts.length === 0)
-    throw new HttpError(502, "No questions came back. Please try again.", "no_questions");
-
   const examId = newId();
-  deps.db.transaction(() => {
-    deps.db
-      .prepare(
-        "INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)",
-      )
-      .run(
-        examId,
-        courseId,
-        kind,
-        format.minutes,
-        deps.now().toISOString(),
-        Math.min(drafts.length, format.questions),
-      );
-    drafts.slice(0, format.questions).forEach((d, i) => {
-      const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
-      const q = insertQuestion(deps, courseId, target.concept.id, normalizeQuestion(d), "exam");
-      deps.db
-        .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
-        .run(examId, q.id, i);
+  await spend(deps, user, kind, ai.mode, async () => {
+    const drafts = await ai.generator.writeQuestions({
+      course: courseContext(deps, user.id, course),
+      concepts: ranked.map((r) => conceptContext(r.concept, r.excerpt)),
+      count: format.questions,
+      types: typesFor(course.kind, kind),
+      styleSample,
     });
-  })();
-  charge(deps, user, kind, ai.mode);
+    if (drafts.length === 0)
+      throw new HttpError(502, "No questions came back. Please try again.", "no_questions");
+    deps.db.transaction(() => {
+      deps.db
+        .prepare(
+          "INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)",
+        )
+        .run(
+          examId,
+          courseId,
+          kind,
+          format.minutes,
+          deps.now().toISOString(),
+          Math.min(drafts.length, format.questions),
+        );
+      drafts.slice(0, format.questions).forEach((d, i) => {
+        const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
+        const q = insertQuestion(deps, courseId, target.concept.id, normalizeQuestion(d), "exam");
+        deps.db
+          .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
+          .run(examId, q.id, i);
+      });
+    })();
+  });
   return getExam(deps, user.id, examId);
 }
 
@@ -159,12 +166,19 @@ export function saveDraft(
   if (result.changes === 0) throw notFound("Question in this exam");
 }
 
+const submitting = new Map<string, Promise<ReturnType<typeof examResults>>>();
+
 export async function submitExam(
   deps: Deps,
   user: User,
   examId: string,
   answers: Record<string, string> = {},
 ) {
+  ownedExam(deps, user.id, examId);
+  return once(submitting, examId, () => markExam(deps, user, examId, answers));
+}
+
+async function markExam(deps: Deps, user: User, examId: string, answers: Record<string, string>) {
   const exam = ownedExam(deps, user.id, examId);
   if (exam.status === "submitted") return examResults(deps, user.id, examId);
   if (exam.status === "abandoned") throw badRequest("This exam was abandoned.");
@@ -195,6 +209,9 @@ export async function submitExam(
 
   let total = 0;
   deps.db.transaction(() => {
+    // The student may have abandoned the exam in another tab while it was being marked.
+    if (ownedExam(deps, user.id, examId).status !== "in_progress")
+      throw badRequest("This exam is already finished.");
     for (const m of marked) {
       recordAnswer(deps, user, course, m.concept, m.question, m.response, m.grade, examId);
       total += m.grade.score;
