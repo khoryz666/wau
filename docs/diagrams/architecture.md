@@ -69,12 +69,12 @@ flowchart TD
 
 ## Key decisions
 
-| Decision | Why |
-|---|---|
-| Pure core package | Learning rules are tested without a database or network, and reused by the demo build. |
-| Generator interface with offline implementation | The product runs end to end with no key, and tests never call a paid API. |
-| Provider-neutral model layer | Wau is not bound to any LLM. Each job's model is a config value. |
-| Store generated content | Bites and questions are generated once and reused, so reviews cost nothing. |
-| Background build job | A course map can take a minute; the student can leave and come back. |
-| SQLite first | Zero setup for a solo founder; the repository code is plain SQL that ports to Postgres. |
-| One process in production | The API also serves the built web app (`WAU_WEB_DIST`). |
+| Decision                                        | Why                                                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Pure core package                               | Learning rules are tested without a database or network, and reused by the demo build.  |
+| Generator interface with offline implementation | The product runs end to end with no key, and tests never call a paid API.               |
+| Provider-neutral model layer                    | Wau is not bound to any LLM. Each job's model is a config value.                        |
+| Store generated content                         | Bites and questions are generated once and reused, so reviews cost nothing.             |
+| Background build job                            | A course map can take a minute; the student can leave and come back.                    |
+| SQLite first                                    | Zero setup for a solo founder; the repository code is plain SQL that ports to Postgres. |
+| One process in production                       | The API also serves the built web app (`WAU_WEB_DIST`).                                 |
