@@ -225,7 +225,19 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX ai_usage_user ON ai_usage(user_id, created_at);
   `,
   `
-  -- v3: look up which exam a question belongs to.
+  -- v3: look up which exam a question belongs to, and index every foreign key. Without these,
+  -- deleting a course or account scans whole tables once per deleted row and blocks everyone.
   CREATE INDEX exam_items_question ON exam_items(question_id);
+  CREATE INDEX concepts_module ON concepts(module_id);
+  CREATE INDEX questions_course ON questions(course_id);
+  CREATE INDEX bites_check_question ON bites(check_question_id);
+  CREATE INDEX attempts_user ON attempts(user_id);
+  CREATE INDEX teachbacks_user ON teachbacks(user_id);
+  CREATE INDEX teachbacks_concept ON teachbacks(concept_id);
+  CREATE INDEX concept_progress_concept ON concept_progress(concept_id);
+  CREATE INDEX memory_course_only ON memory_entries(course_id);
+  CREATE INDEX memory_concept ON memory_entries(concept_id);
+  CREATE INDEX jobs_user ON jobs(user_id);
+  CREATE INDEX jobs_course ON jobs(course_id);
   `,
 ];
