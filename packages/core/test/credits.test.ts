@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { costOf, effectivePlan, nextReset, weekStart } from "../src/credits.js";
+import { BUILD_LIMIT, costOf, effectivePlan, nextReset, WEEKLY_ALLOWANCE, weekStart } from "../src/credits.js";
 
 describe("credits", () => {
   it("charges hosted AI only", () => {
-    expect(costOf("build_course", "hosted")).toBe(20);
-    expect(costOf("build_course", "byok")).toBe(0);
+    expect(costOf("quiz", "hosted")).toBe(3);
+    expect(costOf("quiz", "byok")).toBe(0);
     expect(costOf("final", "offline")).toBe(0);
   });
 
@@ -13,6 +13,13 @@ describe("credits", () => {
     const start = weekStart(new Date("2027-01-10T20:00:00Z"));
     expect(start.toISOString()).toBe("2027-01-10T16:00:00.000Z");
     expect(nextReset(new Date("2027-01-10T20:00:00Z")).toISOString()).toBe("2027-01-17T16:00:00.000Z");
+  });
+
+  it("keeps the Semester Pass worst case within its net revenue", () => {
+    // Worst real costs in USD from docs/business-model.md: 0.001 per credit, 0.25 per build.
+    const worst = WEEKLY_ALLOWANCE.semester * 17 * 0.001 + BUILD_LIMIT.semester.count * 0.25;
+    const netRevenue = (39 * 0.92) / 4.4;
+    expect(worst).toBeLessThan(netRevenue);
   });
 
   it("treats an expired paid plan as free", () => {

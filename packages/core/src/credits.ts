@@ -1,15 +1,16 @@
 /**
- * Credit pricing and weekly allowances (FR-81, FR-82).
+ * Credit pricing, weekly allowances and course build caps (FR-81, FR-82, NFR-11).
  *
- * Intent: make limits predictable. Every job has a fixed price shown before it runs, the weekly
- * allowance resets every Monday 00:00 Malaysia time, and only hosted AI is charged. BYOK and
- * offline draft mode are always free (acceptance criterion 6). Reviews are never priced because
- * they reuse stored questions.
+ * Intent: make limits predictable and keep every plan at or above break-even for its heaviest
+ * possible user (docs/business-model.md). Every job has a fixed price shown before it runs, the
+ * weekly allowance resets every Monday 00:00 Malaysia time, and course builds (the expensive job)
+ * have their own rolling cap. Only hosted AI is charged: BYOK and offline draft mode are always
+ * free (acceptance criterion 6). Reviews are never priced because they reuse stored questions.
+ * If you change a number here, redo the worst-case table in the business model first.
  */
 import type { AiMode, ExamKind, Plan } from "./types.js";
 
 export const CREDIT_COST = {
-  build_course: 20,
   bite: 1,
   quiz: 3,
   midterm: 8,
@@ -19,7 +20,14 @@ export const CREDIT_COST = {
 } as const;
 export type Chargeable = keyof typeof CREDIT_COST;
 
-export const WEEKLY_ALLOWANCE: Record<Plan, number> = { free: 40, semester: 400, monthly: 400 };
+export const WEEKLY_ALLOWANCE: Record<Plan, number> = { free: 40, semester: 300, monthly: 300 };
+
+/** Course builds allowed per rolling window. Reusing a shared map never counts. */
+export const BUILD_LIMIT: Record<Plan, { count: number; windowDays: number }> = {
+  free: { count: 1, windowDays: 120 },
+  semester: { count: 8, windowDays: 120 },
+  monthly: { count: 2, windowDays: 30 },
+};
 
 export const EXAM_FORMAT: Record<ExamKind, { questions: number; minutes: number }> = {
   quiz: { questions: 5, minutes: 5 },
@@ -29,6 +37,10 @@ export const EXAM_FORMAT: Record<ExamKind, { questions: number; minutes: number 
 
 export function costOf(job: Chargeable, mode: AiMode): number {
   return mode === "hosted" ? CREDIT_COST[job] : 0;
+}
+
+export function buildWindowStart(plan: Plan, now: Date): Date {
+  return new Date(now.getTime() - BUILD_LIMIT[plan].windowDays * 86_400_000);
 }
 
 /** Malaysia is UTC+8 with no daylight saving. */
