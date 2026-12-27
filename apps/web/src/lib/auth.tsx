@@ -5,7 +5,8 @@
  * anything that changes credits or plan. A 401 anywhere means "show the welcome screen".
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, type Me } from "./api";
+import { api, ApiError, SIGNED_OUT_EVENT, type Me } from "./api";
+import { endSession } from "./session";
 
 interface AuthState {
   me: Me | null;
@@ -32,11 +33,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => undefined);
+    endSession(); // The next student on this device must not resume it.
     setMe(null);
   }, []);
 
   useEffect(() => {
     void refresh();
+    const onSignedOut = () => setMe(null);
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, [refresh]);
 
   return (

@@ -26,6 +26,9 @@ import { demoApi } from "@wau/demo";
 
 export { ApiError };
 
+/** Fired on window when the server says the session is over, so the welcome screen can show. */
+export const SIGNED_OUT_EVENT = "wau:signed-out";
+
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin", headers: {} };
   if (body instanceof FormData) init.body = body;
@@ -47,6 +50,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     const data = (await res.json().catch(() => null)) as {
       error?: { code: string; message: string };
     } | null;
+    if (data?.error?.code === "unauthorized") window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     throw new ApiError(
       res.status,
       data?.error?.code ?? "error",
