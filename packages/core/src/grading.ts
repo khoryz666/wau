@@ -17,22 +17,26 @@ export function canGradeLocally(question: Pick<Question, "type">): boolean {
 }
 
 export function gradeLocally(
-  question: Pick<Question, "type" | "answer" | "rubric" | "explanation">,
+  question: Pick<Question, "type" | "answer" | "rubric" | "explanation"> & { options?: string[] },
   response: string,
 ): GradeResult {
   const given = normalize(response);
-  if (!given) {
+  const picked = question.options?.includes(response.trim());
+  if (!given && !picked) {
     return { score: 0, feedback: "No answer given.", misconception: null };
   }
   switch (question.type) {
     case "mcq": {
-      const ok = given === normalize(question.answer);
+      // A listed option must match exactly: "C++" and "C" are the same once punctuation is dropped.
+      const ok = picked
+        ? response.trim() === question.answer
+        : given === normalize(question.answer);
       return ok
         ? { score: 1, feedback: question.explanation || "Correct.", misconception: null }
         : {
             score: 0,
-            feedback: `The answer is "${question.answer}". ${question.explanation}`.trim(),
-            misconception: `Chose "${response.trim()}" instead of "${question.answer}".`,
+            feedback: `The answer is "${unstop(question.answer)}". ${question.explanation}`.trim(),
+            misconception: `Chose "${unstop(response.trim())}" instead of "${unstop(question.answer)}".`,
           };
     }
     case "cloze": {
@@ -62,6 +66,9 @@ export function gradeLocally(
     }
   }
 }
+
+/** Drop a final full stop so a quoted sentence does not end in `.".` */
+const unstop = (text: string) => text.replace(/\.$/, "");
 
 export function normalize(text: string): string {
   return text

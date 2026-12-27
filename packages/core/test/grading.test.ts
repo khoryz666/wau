@@ -16,6 +16,13 @@ describe("gradeLocally", () => {
     expect(wrong.misconception).toContain("Skimming");
   });
 
+  it("tells options apart when they differ only in punctuation", () => {
+    const code = { ...mcq, answer: "C", options: ["C", "C++", "++"] };
+    expect(gradeLocally(code, "C").score).toBe(1);
+    expect(gradeLocally(code, "C++").score).toBe(0);
+    expect(gradeLocally({ ...code, answer: "++" }, "++").score).toBe(1);
+  });
+
   it("forgives one typo in longer cloze answers", () => {
     const cloze = { type: "cloze" as const, answer: "positioning", rubric: [], explanation: "" };
     expect(gradeLocally(cloze, "positoning").score).toBe(1);
