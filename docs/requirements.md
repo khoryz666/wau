@@ -1,0 +1,176 @@
+# Wau requirements
+
+Version 1.0, 27 December 2026. Owner: hongye.
+
+Related: [research](research.md), [business model](business-model.md), [brand](brand.md), [flow diagram](diagrams/flow.md), [architecture](diagrams/architecture.md), [ERD](diagrams/erd.md), [wireframes](wireframes/README.md).
+
+## 1. Purpose
+
+Wau turns a university course's lecture notes and past year papers into a top-down course map, short engaging lessons and mock exams, and remembers each student's weak spots so every new lesson and question fits them.
+
+**Primary goal:** real understanding and interest in the subject.
+**Secondary goal (must still satisfy):** students pass the exam, because practice is scoped to the past papers.
+
+## 2. Scope
+
+**In scope:** conceptual courses and language courses.
+**Out of scope:** courses whose exams are mainly calculation or proof. The app says so when a course is created.
+
+## 3. Users
+
+| Persona | Situation | Needs |
+|---|---|---|
+| Aina, Year 2 business student | Finals in three weeks, five courses, studies on the LRT | Know what matters, use 5-minute gaps, feel ready |
+| Wei Jie, Year 1 Japanese elective | Weekly quizzes, a final with comprehension and translation | Vocabulary and grammar that stick, practice in the exam's format |
+| Hongye, developer student | Has his own Anthropic key | Unlimited generation without paying for hosted AI |
+
+## 4. Core flow
+
+1. Create a course: title, type (conceptual or language), exam date.
+2. Upload lecture notes and past year papers.
+3. Wau builds the **course map**: the big problem the course solves, then modules, then concepts, each weighted by how often it shows up in past papers.
+4. Study through **bites**: hook question, reel, short text, recall check, teach-back.
+5. Take **mock quizzes and exams** in the past papers' style. Get marked instantly with feedback.
+6. **Fix** each mistake: a targeted re-explanation and a fresh question.
+7. Wau saves misconceptions and strengths in the **learner memory** and uses them in every later generation.
+8. The **Today** screen plans a short session from due reviews, weak concepts and new high-weight concepts.
+
+## 5. Functional requirements
+
+Priority: **M** must, **S** should, **C** could.
+
+### 5.1 Accounts
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-01 | A student signs up and signs in with email and password. | M |
+| FR-02 | Sessions use an HTTP-only cookie and expire after 30 days. | M |
+| FR-03 | A student can delete their account and all their data. | M |
+
+### 5.2 Courses and sources
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-10 | A student creates a course with a title, type (conceptual or language) and optional exam date. | M |
+| FR-11 | The create screen states that calculation and proof courses are not supported. | M |
+| FR-12 | A student uploads files to a course and marks each as lecture notes or past paper. | M |
+| FR-13 | Supported file types: PDF (with a text layer), DOCX, TXT and Markdown, up to 20 MB each. | M |
+| FR-14 | Wau extracts text from each file and shows the page or character count. | M |
+
+### 5.3 Course map
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-20 | Wau generates a course map from the notes: the big problem (one or two sentences), 3 to 8 modules, and 2 to 8 concepts per module. | M |
+| FR-21 | Each concept has a title, why it matters, a hook question and a reference to its source section. | M |
+| FR-22 | Each concept has an exam weight from 0 to 1, computed from how often its terms appear in the past papers. | M |
+| FR-23 | The map screen shows the big problem first, then modules, then concepts with weight and mastery. | M |
+| FR-24 | Map generation runs as a background job. The screen shows progress and can be left and resumed. | M |
+
+### 5.4 Bites
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-30 | A bite is generated for a concept when the student first opens it, then stored. | M |
+| FR-31 | A bite starts with the hook question. The student guesses before seeing the content. | M |
+| FR-32 | A bite has a reel of 4 to 6 animated scenes, each with a headline of at most 8 words and a line of at most 20 words. | M |
+| FR-33 | Reels can be narrated with the device's speech engine and can be paused, replayed and stepped through by hand. | S |
+| FR-34 | A bite has a short text of at most 120 words. | M |
+| FR-35 | A bite ends with a recall check question, marked immediately with an explanation. | M |
+| FR-36 | Language courses use example sentences and usage contrasts in reels and checks. | M |
+
+### 5.5 Teach-back
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-40 | After a bite the student can explain the concept in their own words. | M |
+| FR-41 | Wau scores the explanation against the source, lists missing or wrong points, and gives one-line feedback. | M |
+
+### 5.6 Mock quizzes and exams
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-50 | Three formats: quick quiz (5 questions, 5 minutes), midterm (15 questions, 30 minutes), final (25 questions, 60 minutes). | M |
+| FR-51 | Questions follow the style of the past papers and favour high-weight and weak concepts. | M |
+| FR-52 | Question types: multiple choice and short answer for all courses; cloze and translation for language courses. | M |
+| FR-53 | Multiple choice and cloze are marked locally. Short answer and translation are marked by the AI against a rubric. | M |
+| FR-54 | Results show the score, each question's feedback and the misconception behind each wrong answer. | M |
+| FR-55 | Each wrong answer has a Fix action that gives a targeted re-explanation and one new question on the same concept. | M |
+| FR-56 | A timer shows remaining time. Time running out submits the exam. | S |
+
+### 5.7 Learner memory and spaced review
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-60 | Each wrong answer and weak teach-back adds a misconception to the learner memory for that course. | M |
+| FR-61 | A misconception is marked resolved after two later correct answers on that concept. | M |
+| FR-62 | Every generation request includes the course's unresolved misconceptions and strengths. | M |
+| FR-63 | Each studied concept has a review schedule (spaced repetition). Correct recall lengthens the interval; a miss shortens it. | M |
+| FR-64 | Each concept has a mastery level from 0 to 1 shown on the map. | M |
+| FR-65 | A student can view and delete memory entries. | S |
+
+### 5.8 Today
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-70 | Today offers a session of 2, 5 or 15 minutes, 5 by default. | M |
+| FR-71 | A session fills with due reviews first, then weak concepts, then new concepts by exam weight. | M |
+| FR-72 | Reviews use stored questions and cost no credits. | M |
+| FR-73 | Today shows days left to the nearest exam. | S |
+
+### 5.9 Plans, credits and BYOK
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-80 | Plans: Free, Semester Pass, Monthly Pro. | M |
+| FR-81 | Generation jobs cost credits: course map 20, bite 1, mock quiz 2, midterm 4, final 6, AI-marked answer 1, teach-back 1, fix 1. | M |
+| FR-82 | Weekly credits: Free 40, paid plans 400. The balance and next reset are always visible on the profile screen. | M |
+| FR-83 | A student can save their own Anthropic API key. With a key saved, generation uses it and costs no credits. | M |
+| FR-84 | Saved keys are encrypted at rest and never returned by the API; only the last four characters are shown. | M |
+| FR-85 | Payment uses a gateway with FPX, DuitNow and e-wallets. This release records plan changes through an admin endpoint; gateway integration is a later release. | M |
+
+### 5.10 Ownership
+
+| ID | Requirement | P |
+|---|---|---|
+| FR-90 | A student can export everything for a course as one ZIP of Markdown and JSON files at any time, on any plan. | M |
+| FR-91 | Downgrading or running out of credits never hides or deletes generated content. | M |
+
+## 6. Non-functional requirements
+
+| ID | Requirement |
+|---|---|
+| NFR-01 | Mobile first. Every screen works at 360 px wide, one-handed, with touch targets of at least 44 px. |
+| NFR-02 | First screen loads in under 2 seconds on 4G. Opening a stored bite takes under 300 ms on the API. |
+| NFR-03 | WCAG 2.2 AA: contrast, focus states, labels. Reels respect reduced motion and always have text. |
+| NFR-04 | Uploaded text and AI output are untrusted. Source text is sent to the model inside delimiters with an instruction to treat it as material only. All AI output is validated against a schema before storage. |
+| NFR-05 | Passwords are hashed with scrypt. API keys are encrypted with AES-256-GCM using a server secret. |
+| NFR-06 | Every endpoint checks that the requested course belongs to the signed-in student. |
+| NFR-07 | The app runs without any AI key in an offline draft mode that builds maps, bites and questions from the notes with simple rules. Used for development, tests and demos. |
+| NFR-08 | The AI model for each job type is set by configuration. |
+| NFR-09 | Code is TypeScript in strict mode, linted, formatted and tested. Each module states its intent in a header comment. |
+
+## 7. Technology
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | TypeScript everywhere | One language across web, API and domain logic; the founder writes TypeScript daily. |
+| Monorepo | pnpm workspaces | Fast, strict dependency isolation, simple. |
+| Domain | `packages/core`, no I/O | Scheduler, weighting, session planning, prompts and schemas are pure and easy to test. |
+| API | Hono on Node.js 22 | Small, typed, Web-standard requests; testable without a network. |
+| Database | SQLite through better-sqlite3 | Zero setup, fast, one file to back up. The repository layer keeps a move to Postgres contained. |
+| AI | Anthropic SDK, structured outputs with Zod | Schema-validated output, prompt caching for notes, per-job model and effort. |
+| Web | React 19, Vite, React Router | Mature, fast dev loop, installable as a PWA later. |
+| Tests | Vitest | Same runner for every package. |
+| File parsing | unpdf, mammoth | Pure JavaScript, no native tools needed. |
+
+## 8. Acceptance criteria for this release
+
+1. A new student can sign up, create a course, upload notes and a past paper, and see a course map, in offline draft mode with no AI key.
+2. Opening a concept shows a bite with a hook, a playable reel, short text and a marked check.
+3. A quick quiz can be generated, taken and marked, and wrong answers can be fixed.
+4. Wrong answers create memory entries that appear in the next generation request.
+5. Today builds a session that respects the chosen length and puts due reviews first.
+6. Credits are charged for hosted AI only, never for BYOK or offline mode.
+7. Export returns a ZIP containing the course map, bites, questions and attempts.
+8. All tests pass, the TypeScript build is clean and lint passes.
