@@ -3,7 +3,8 @@
  */
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
-import { loadConfig } from "./config.js";
+import { hostedAvailable, loadConfig } from "./config.js";
+import { formatModelRef } from "./ai/models.js";
 import { makeDeps } from "./context.js";
 import { openDatabase } from "./db/database.js";
 import { failStaleJobs } from "./services/build.js";
@@ -14,6 +15,11 @@ const deps = makeDeps(db, config);
 failStaleJobs(deps);
 
 serve({ fetch: createApp(deps).fetch, port: config.port }, (info) => {
-  const mode = config.anthropicApiKey ? "hosted AI" : "offline draft mode (no ANTHROPIC_API_KEY)";
+  const models = Object.entries(config.models)
+    .map(([job, ref]) => `${job}=${formatModelRef(ref)}`)
+    .join(", ");
+  const mode = hostedAvailable(config)
+    ? `hosted AI (${models})`
+    : "offline draft mode (no provider keys set)";
   console.log(`Wau API on http://localhost:${info.port} using ${mode}`);
 });

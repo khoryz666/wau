@@ -206,4 +206,22 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX usage_user ON usage_ledger(user_id, created_at);
   `,
+  `
+  -- v2: provider-neutral AI. A saved key now records its provider, endpoint and model,
+  -- and every AI call logs its token usage so cost per plan can be checked.
+  ALTER TABLE api_keys ADD COLUMN base_url TEXT;
+  ALTER TABLE api_keys ADD COLUMN model TEXT;
+
+  CREATE TABLE ai_usage (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    job TEXT NOT NULL,
+    model TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK (mode IN ('hosted','byok')),
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX ai_usage_user ON ai_usage(user_id, created_at);
+  `,
 ];
