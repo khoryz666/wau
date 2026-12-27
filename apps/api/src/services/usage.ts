@@ -2,8 +2,9 @@
  * Credits and course build caps (FR-81, FR-82, NFR-11).
  *
  * Intent: hold the price while the AI works, record it after success. A failed AI call never costs
- * the student anything, and parallel requests cannot all pass on the same last credits. BYOK and offline mode are free. The caps here are what keeps every plan at or above
- * break-even, so they are enforced on the server, never only in the UI.
+ * the student anything, and parallel requests cannot all pass on the same last credits. BYOK and
+ * offline mode are free. The caps here are what keeps every plan at or above break-even, so they
+ * are enforced on the server, never only in the UI.
  */
 import {
   BUILD_LIMIT,

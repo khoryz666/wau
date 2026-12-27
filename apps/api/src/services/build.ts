@@ -6,8 +6,8 @@
  * pipeline is: generate the draft, normalize it, weigh concepts against past papers with the
  * deterministic counter in @wau/core, attach each concept's source excerpt, then replace the old
  * map in one transaction so a failed build never leaves half a map behind. On a rebuild, concepts
- * with the same title keep their row, and with it their progress, bites and answers (FR-25). The build is charged
- * only after it succeeds.
+ * with the same title keep their row, and with it their progress, bites and answers (FR-25). The
+ * build is charged only after it succeeds.
  */
 import { findExcerpt, normalizeCourseMap, weighConcepts, type Job, type User } from "@wau/core";
 import type { Deps } from "../context.js";
