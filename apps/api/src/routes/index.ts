@@ -9,7 +9,8 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { SESSION_LENGTHS, type SessionLength, type SourceKind, type User } from "@wau/core";
 import { aiModeLabel, type Deps } from "../context.js";
-import { apiKeyLast4, deleteApiKey, saveApiKey } from "../auth/keyVault.js";
+import { deleteApiKey, keyInfo, saveApiKey } from "../auth/keyVault.js";
+import { PROVIDERS } from "../ai/models.js";
 import { RateLimiter } from "../auth/rateLimit.js";
 import {
   createSession,
@@ -154,7 +155,7 @@ export function apiRoutes(deps: Deps) {
     return c.json({
       user,
       usage: usageFor(deps, user),
-      ai: { mode, label: aiModeLabel(mode), keyLast4: apiKeyLast4(deps.db, user.id) },
+      ai: { mode, label: aiModeLabel(mode), key: keyInfo(deps.db, user.id) },
     });
   });
 
@@ -164,21 +165,40 @@ export function apiRoutes(deps: Deps) {
     return c.json({ ok: true });
   });
 
+  // Any provider: Anthropic directly, or any service that speaks the chat completions format.
   api.put("/me/key", async (c) => {
-    const { apiKey } = await body(
+    const input = await body(
       c,
-      z.object({
-        apiKey: z
-          .string()
-          .trim()
-          .regex(
-            /^sk-ant-[\w-]{20,}$/,
-            "That does not look like an Anthropic API key. It starts with sk-ant-.",
-          ),
-      }),
+      z
+        .object({
+          provider: z.enum(PROVIDERS),
+          apiKey: z.string().trim().min(10, "That key looks too short."),
+          baseUrl: z
+            .string()
+            .trim()
+            .url("Enter the service's API address, starting with https://")
+            .nullable()
+            .optional(),
+          model: z.string().trim().min(1).max(200).nullable().optional(),
+        })
+        .refine(
+          (k) => k.provider !== "openai-compatible" || (k.baseUrl && k.model),
+          "For this provider, add its API address and the model name.",
+        ),
     );
-    saveApiKey(deps.db, deps.config.secret, c.get("user").id, apiKey, deps.now());
-    return c.json({ keyLast4: apiKey.slice(-4) });
+    saveApiKey(
+      deps.db,
+      deps.config.secret,
+      c.get("user").id,
+      {
+        provider: input.provider,
+        apiKey: input.apiKey,
+        baseUrl: input.baseUrl ?? null,
+        model: input.model ?? null,
+      },
+      deps.now(),
+    );
+    return c.json({ key: keyInfo(deps.db, c.get("user").id) });
   });
 
   api.delete("/me/key", (c) => {
