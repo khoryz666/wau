@@ -18,7 +18,7 @@ describe("OfflineGenerator", () => {
         pastPapers: [{ filename: "p.md", text: paper2024 }],
       }),
     );
-    expect(map.bigProblem).toMatch(/aim of marketing/i);
+    expect(map.bigProblem).toMatch(/^The aim of marketing/);
     expect(map.modules.map((m) => m.title)).toEqual(["Understanding Customers", "The Marketing Mix"]);
     expect(map.modules[1]!.concepts.map((c) => c.title)).toContain("Pricing Strategy");
   });
@@ -58,5 +58,33 @@ describe("OfflineGenerator", () => {
     expect(qs.map((q) => q.type)).toEqual(["mcq", "short", "cloze", "mcq", "short"]);
     const cloze = qs[2]!;
     expect(cloze.prompt).toContain("_____");
+  });
+});
+
+describe("OfflineGenerator content quality", () => {
+  it("never glues the section heading onto option text", async () => {
+    const concept = { title: "Pricing Strategy", whyItMatters: "Price captures value.", excerpt: findExcerpt(notes, "Pricing Strategy") };
+    const [q] = await gen.writeQuestions({
+      course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
+      concepts: [concept, { title: "Brand Equity", whyItMatters: "", excerpt: findExcerpt(notes, "Brand Equity") }],
+      count: 1,
+      types: ["mcq"],
+      styleSample: "",
+    });
+    expect(q!.options.some((o) => o.startsWith("Pricing Strategy Pricing"))).toBe(false);
+    expect(q!.options.some((o) => o.startsWith("Brand equity is"))).toBe(true);
+  });
+
+  it("does not repeat the same sentence across reel scenes", async () => {
+    const excerpt = findExcerpt(notes, "Pricing Strategy");
+    const bite = normalizeBite(
+      await gen.writeBite({
+        course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
+        concept: { title: "Pricing Strategy", whyItMatters: "Pricing strategy sets prices that match the value customers perceive.", excerpt },
+        neighbours: ["Brand Equity"],
+      }),
+    );
+    const lines = bite.reel.map((s) => s.line);
+    expect(new Set(lines).size).toBe(lines.length);
   });
 });

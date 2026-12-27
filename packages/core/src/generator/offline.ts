@@ -67,36 +67,36 @@ export class OfflineGenerator implements Generator {
 
   async writeBite(input: WriteBiteInput): Promise<BiteDraft> {
     const { concept, course } = input;
-    const facts = sentences(concept.excerpt.split("\n").slice(1).join(" ") || concept.excerpt);
-    const scenes = facts.slice(0, 3).map((s, i) => ({
+    const facts = factsOf(concept.excerpt);
+    // The title scene already says why it matters; content scenes use the other sentences.
+    const fresh = facts.filter((f) => f !== concept.whyItMatters);
+    const scenes = fresh.slice(0, 3).map((s, i) => ({
       headline: clampWords(s.replace(/[.!?]$/, ""), 6),
       line: s,
-      visual: (i === 1 && input.neighbours.length > 0 ? "contrast" : "example") as
-        | "contrast"
-        | "example",
+      visual: (i === 1 && input.neighbours.length > 0 ? "contrast" : "example") as "contrast" | "example",
       items: i === 1 ? [concept.title, input.neighbours[0] ?? ""].filter(Boolean) : [],
     }));
-    const text = facts.join(" ") || concept.whyItMatters;
+    const summary = facts.at(-1) ?? concept.whyItMatters;
     return {
       reel: [
         { headline: concept.title, line: concept.whyItMatters, visual: "title", items: [] },
         ...scenes,
-        { headline: "In one line", line: facts[0] ?? concept.whyItMatters, visual: "summary", items: [] },
+        { headline: "In one line", line: summary, visual: "summary", items: [] },
       ],
-      text,
-      keyTerms: keywords(concept.excerpt, 5),
-      check: mcqFor(concept, 0, input.neighbours, course.kind === "language"),
+      text: facts.join(" ") || concept.whyItMatters,
+      keyTerms: keywords(bodyOf(concept.excerpt), 5),
+      check: mcqFor(concept, 0, input.neighbours.map((n) => `It is mainly about ${n.toLowerCase()}, not ${concept.title.toLowerCase()}.`), course.kind === "language"),
     };
   }
 
   async writeQuestions(input: WriteQuestionsInput): Promise<QuestionDraft[]> {
     const out: QuestionDraft[] = [];
-    const titles = input.concepts.map((c) => c.title);
     for (let i = 0; i < input.count; i++) {
       const index = i % input.concepts.length;
       const concept = input.concepts[index]!;
       const type = input.types[i % input.types.length]!;
-      const others = titles.filter((t) => t !== concept.title);
+      // Distractors are real sentences about other concepts: plausible, but they describe something else.
+      const others = input.concepts.filter((c) => c.title !== concept.title).map((c) => factsOf(c.excerpt)[0]).filter((f): f is string => Boolean(f));
       if (type === "mcq") out.push(mcqFor(concept, index, others, false, i));
       else if (type === "cloze") out.push(clozeFor(concept, index, i));
       else out.push(shortFor(concept, index, type));
@@ -109,7 +109,7 @@ export class OfflineGenerator implements Generator {
   }
 
   async checkTeachback(input: TeachbackInput): Promise<TeachbackResult> {
-    const points = keywords(input.concept.excerpt, 6);
+    const points = keywords(bodyOf(input.concept.excerpt), 6);
     const missing = points.filter((p) => overlap([p], input.explanation) === 0);
     const score = Math.round(((points.length - missing.length) / Math.max(1, points.length)) * 10);
     return {
@@ -123,7 +123,7 @@ export class OfflineGenerator implements Generator {
   }
 
   async fixMisconception(input: FixInput): Promise<FixResult> {
-    const facts = sentences(input.concept.excerpt).slice(0, 3).join(" ");
+    const facts = factsOf(input.concept.excerpt).slice(0, 3).join(" ");
     return {
       explanation: `${input.misconception} Here is what your notes say: ${facts}`,
       question: mcqFor(input.concept, 0, [], false, 7),
@@ -132,6 +132,17 @@ export class OfflineGenerator implements Generator {
 }
 
 // ---------- helpers ----------
+
+/** An excerpt starts with its heading line (see findExcerpt). Drop it so it never joins a sentence. */
+function bodyOf(excerpt: string): string {
+  const [first = "", ...rest] = excerpt.split("\n");
+  const looksLikeHeading = first.length < 90 && !/[.!?:]$/.test(first.trim()) && rest.length > 0;
+  return (looksLikeHeading ? rest.join("\n") : excerpt).trim();
+}
+
+function factsOf(excerpt: string): string[] {
+  return sentences(bodyOf(excerpt)).filter((s) => s.split(" ").length >= 5);
+}
 
 interface ModuleGroup {
   title: string;
@@ -184,40 +195,31 @@ function paragraphSections(secs: Section[]): Section[] {
 }
 
 function bigProblemOf(title: string, notes: string): string {
-  const purpose = sentences(notes.slice(0, 6000)).find((s) =>
+  // Search section bodies only, so a heading is never glued onto the first sentence.
+  const bodies = sections(notes.slice(0, 6000)).map((s) => s.body).join("\n\n");
+  const purpose = sentences(bodies).find((s) =>
     /\b(aim|goal|purpose|study of|is about|concerned with|helps us|explains)\b/i.test(s),
   );
   return purpose ? clampWords(purpose, 35) : `What ${title} explains, and how to use it well.`;
 }
 
-/** Multiple choice: the correct option is a sentence about the concept, distractors are about others. */
+/** Multiple choice: the correct option is a sentence about the concept; distractors describe other things. */
 function mcqFor(
   concept: ConceptContext,
   conceptIndex: number,
-  neighbours: string[],
+  distractorPool: string[],
   language: boolean,
   variant = 0,
 ): QuestionDraft {
-  const facts = sentences(concept.excerpt).filter((s) => s.split(" ").length >= 5);
+  const facts = factsOf(concept.excerpt);
   const correct = clampWords(facts[variant % Math.max(1, facts.length)] ?? concept.whyItMatters, 22);
-  const distractors = neighbours
-    .slice(0, 3)
-    .map((n) => `It is mainly about ${n.toLowerCase()}, not ${concept.title.toLowerCase()}.`);
-  while (distractors.length < 3) {
-    distractors.push(
-      [
-        `It only applies in rare edge cases.`,
-        `It is the opposite of what the notes describe.`,
-        `It has no effect on outcomes.`,
-      ][distractors.length]!,
-    );
-  }
+  const distractors = distractorPool.map((d) => clampWords(d, 22)).filter((d) => d !== correct).slice(0, 3);
+  const fallback = ["It only applies in rare edge cases.", "It is the opposite of what the notes describe.", "It has no effect on outcomes."];
+  while (distractors.length < 3) distractors.push(fallback[distractors.length]!);
   return {
     conceptIndex,
     type: "mcq",
-    prompt: language
-      ? `Which statement about "${concept.title}" matches your notes?`
-      : `Which statement about ${concept.title} is true?`,
+    prompt: language ? `Which sentence matches "${concept.title}" in your notes?` : `Which statement describes ${concept.title}?`,
     options: stableShuffle([correct, ...distractors], concept.title + variant),
     answer: correct,
     rubric: keywords(correct, 3),
@@ -227,7 +229,7 @@ function mcqFor(
 
 /** Cloze: blank the strongest keyword in a sentence from the excerpt. */
 function clozeFor(concept: ConceptContext, conceptIndex: number, variant: number): QuestionDraft {
-  const facts = sentences(concept.excerpt).filter((s) => s.split(" ").length >= 6);
+  const facts = factsOf(concept.excerpt).filter((s) => s.split(" ").length >= 6);
   const sentence = facts[variant % Math.max(1, facts.length)] ?? `${concept.title} matters.`;
   const target =
     keywords(sentence, 4).find((k) => terms(k).length > 0 && sentence.includes(k)) ??
@@ -248,7 +250,7 @@ function shortFor(
   conceptIndex: number,
   type: "short" | "translate",
 ): QuestionDraft {
-  const points = keywords(concept.excerpt, 4);
+  const points = keywords(bodyOf(concept.excerpt), 4);
   return {
     conceptIndex,
     type,
@@ -257,7 +259,7 @@ function shortFor(
         ? `Translate and explain the key sentence about "${concept.title}" from your notes.`
         : `Explain ${concept.title} and why it matters. Use an example.`,
     options: [],
-    answer: sentences(concept.excerpt).slice(0, 2).join(" "),
+    answer: factsOf(concept.excerpt).slice(0, 2).join(" "),
     rubric: points,
     explanation: concept.whyItMatters,
   };
