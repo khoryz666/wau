@@ -1,5 +1,5 @@
 /**
- * Database schema and migrations (see docs/diagrams/erd.md).
+ * Database schema and migrations (see docs/diagrams/erd.drawio.svg).
  *
  * Intent: migrations are append-only SQL strings in code so the built server carries them and a
  * fresh database is always created the same way. Never edit a shipped migration; add a new one.

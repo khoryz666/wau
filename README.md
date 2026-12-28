@@ -11,16 +11,17 @@ It suits conceptual and language courses. Calculation and proof courses are out 
 
 ## How it works
 
-A student adds a course once, then studies from Today.
+### Student flow
 
 ![Student flow](docs/diagrams/student-flow.drawio.svg)
 
-The server picks the AI for each job, or uses offline rules when no key is set.
+### System architecture
 
-![System architecture](docs/diagrams/system.drawio.svg)
+![System architecture](docs/diagrams/system-architecture.drawio.svg)
 
-More diagrams are in [user flow](docs/diagrams/flow.md) and
-[architecture](docs/diagrams/architecture.md).
+### Database
+
+![Database](docs/diagrams/erd.drawio.svg)
 
 ## Run it
 
@@ -83,15 +84,12 @@ Contributions are welcome, from bug reports to pull requests. Start with
 
 ## Documents
 
-| Document                                      | Answers                            |
-| --------------------------------------------- | ---------------------------------- |
-| [Requirements](docs/requirements.md)          | What must Wau do                   |
-| [Research](docs/research.md)                  | Why does it work this way          |
-| [Brand](docs/brand.md)                        | How does it look and sound         |
-| [User flow](docs/diagrams/flow.md)            | How does a student move through it |
-| [Architecture](docs/diagrams/architecture.md) | How do the parts fit together      |
-| [Database](docs/diagrams/erd.md)              | What is stored                     |
-| [Wireframes](docs/wireframes/README.md)       | What were the first layouts        |
+| Document                                | Answers                     |
+| --------------------------------------- | --------------------------- |
+| [Requirements](docs/requirements.md)    | What must Wau do            |
+| [Research](docs/research.md)            | Why does it work this way   |
+| [Brand](docs/brand.md)                  | How does it look and sound  |
+| [Wireframes](docs/wireframes/README.md) | What were the first layouts |
 
 ## Licence
 

@@ -28,7 +28,7 @@ These settle every trade-off. The evidence is in [research](research.md).
 | Wei Jie, Year 1 Japanese | Weekly quizzes, a final with translation                | Vocabulary that sticks, practice in the exam format |
 | A student who codes      | Has an AI key already                                   | Unlimited use without paying for hosted AI          |
 
-The path they take is drawn in the [user flow](diagrams/flow.md).
+The path they take is drawn in the [student flow](diagrams/student-flow.drawio.svg).
 
 ## Functional requirements
 
