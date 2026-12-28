@@ -9,6 +9,15 @@ large change so we can agree on it first.
 - Safari and Firefox. Only Chrome has been tried.
 - Real lecture notes, above all long or oddly formatted PDFs.
 
+## Branches
+
+- `main` holds releases.
+- `staging` is for testing before a release.
+- `dev` is where work comes together.
+- `feat/<short-description>` and `fix/<short-description>` hold one change each.
+
+Changes move one way, from a feature branch to `dev`, then `staging`, then `main`.
+
 ## Setup
 
 1. Get Node.js 22, either with `nvm install 22` or with `nix develop`. With direnv, run
@@ -37,10 +46,13 @@ docs/                    requirements, research, brand, diagrams
 
 ## Workflow
 
-1. Branch off `main` as `feat/<short-description>` or `fix/<short-description>`.
+1. Branch off `dev`.
 2. Make the change, with a test for any new logic.
 3. Run the checks below.
-4. Open a pull request against `main`. CI runs the same checks.
+4. Open a pull request against `dev`. CI runs the same checks.
+5. Squash-merge once it is approved.
+6. To release, open a pull request from `dev` to `staging` and test it there. Then open one from
+   `staging` to `main`. Use a merge commit for both, so the history from `dev` is kept.
 
 ```bash
 npm run lint
