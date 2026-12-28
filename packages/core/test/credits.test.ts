@@ -25,7 +25,7 @@ describe("credits", () => {
   });
 
   it("keeps the Semester Pass worst case within its net revenue", () => {
-    // Worst real costs in USD from docs/business-model.md: 0.001 per credit, 0.25 per build.
+    // Worst estimated costs in USD: 0.001 per credit, 0.25 per build (docs/research.md).
     const worst = WEEKLY_ALLOWANCE.semester * 17 * 0.001 + BUILD_LIMIT.semester.count * 0.25;
     const netRevenue = (39 * 0.92) / 4.4;
     expect(worst).toBeLessThan(netRevenue);

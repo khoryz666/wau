@@ -2,11 +2,11 @@
  * Credit pricing, weekly allowances and course build caps (FR-81, FR-82, NFR-11).
  *
  * Intent: make limits predictable and keep every plan at or above break-even for its heaviest
- * possible user (docs/business-model.md). Every job has a fixed price shown before it runs, the
+ * possible user. Every job has a fixed price shown before it runs, the
  * weekly allowance resets every Monday 00:00 Malaysia time, and course builds (the expensive job)
  * have their own rolling cap. Only hosted AI is charged: BYOK and offline draft mode are always
  * free (acceptance criterion 6). Reviews are never priced because they reuse stored questions.
- * If you change a number here, redo the worst-case table in the business model first.
+ * If you change a number here, check the worst-case test in credits.test.ts still passes.
  */
 import type { AiMode, ExamKind, Plan } from "./types.js";
 

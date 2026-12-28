@@ -15,7 +15,7 @@ import type { z } from "zod";
 export const PROVIDERS = ["anthropic", "openai-compatible"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
-/** The four kinds of AI work. Each can use a different model (docs/business-model.md, cost tiers). */
+/** The four kinds of AI work. Each can use a different model. */
 export type AiJob = "map" | "bites" | "quiz" | "grade";
 
 export interface ModelRef {

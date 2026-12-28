@@ -141,7 +141,7 @@ The estimates below are in USD for a course pack of 40,000 tokens, with the note
 
 A busy semester of 4 courses, 30 mock exams and 300 marked answers costs about USD 11 on Opus 5.6
 and USD 0.30 on Haiku 5.5. The choice of model decides whether hosted AI can be sold at a student
-price, which the [business model](business-model.md) works through.
+price.
 
 **Decisions**
 

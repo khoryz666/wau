@@ -122,7 +122,7 @@ Priority is **M** for must, **S** for should and **C** for could.
 
 ### Plans and keys
 
-Prices, credits and caps are in the [business model](business-model.md#plans).
+Credit prices and caps are set in `packages/core/src/credits.ts`.
 
 | ID    | Requirement                                                                                                 | P   |
 | ----- | ----------------------------------------------------------------------------------------------------------- | --- |
