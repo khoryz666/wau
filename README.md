@@ -9,6 +9,19 @@ around it.
 
 It suits conceptual and language courses. Calculation and proof courses are out of scope.
 
+## How it works
+
+A student adds a course once, then studies from Today.
+
+![Student flow](docs/diagrams/student-flow.drawio.svg)
+
+The server picks the AI for each job, or uses offline rules when no key is set.
+
+![System architecture](docs/diagrams/system.drawio.svg)
+
+More diagrams are in [user flow](docs/diagrams/flow.md) and
+[architecture](docs/diagrams/architecture.md).
+
 ## Run it
 
 You need Node.js 22 with npm. With Nix, `nix develop` or `direnv allow` provides both.
