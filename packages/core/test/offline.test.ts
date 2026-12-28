@@ -79,6 +79,16 @@ describe("OfflineGenerator content quality", () => {
       styleSample: "",
     });
     expect(new Set(qs.map((q) => q.prompt)).size).toBe(6);
+
+    const long = await gen.writeQuestions({
+      course: { title: "Marketing", kind: "conceptual", bigProblem: "", notes, memory },
+      concepts,
+      count: 40,
+      types: ["mcq", "short"],
+      styleSample: "",
+    });
+    expect(long.length).toBeGreaterThan(1);
+    expect(new Set(long.map((q) => q.prompt + q.answer)).size).toBe(long.length);
   });
 
   it("never glues the section heading onto option text", async () => {

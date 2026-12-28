@@ -114,7 +114,12 @@ export class OfflineGenerator implements Generator {
       else if (type === "cloze") out.push(clozeFor(concept, index, variant));
       else out.push(shortFor(concept, index, type));
     }
-    return out;
+    // Short notes run out of facts. A shorter exam is better than the same question twice.
+    const seen = new Set<string>();
+    return out.filter((q) => {
+      const key = JSON.stringify([q.prompt, q.answer]);
+      return !seen.has(key) && Boolean(seen.add(key));
+    });
   }
 
   async gradeAnswer(input: GradeInput): Promise<GradeResult> {
