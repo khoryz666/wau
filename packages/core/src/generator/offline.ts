@@ -143,7 +143,7 @@ export class OfflineGenerator implements Generator {
   async fixMisconception(input: FixInput): Promise<FixResult> {
     const facts = factsOf(input.concept.excerpt).slice(0, 3).join(" ");
     return {
-      explanation: `${input.misconception} Here is what your notes say: ${facts}`,
+      explanation: `${input.misconception} Your notes say: ${facts}`,
       question: mcqFor(input.concept, 0, [], false, 7),
     };
   }

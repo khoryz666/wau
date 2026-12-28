@@ -68,7 +68,7 @@ export function planSession(
 
   const candidates: SessionItem[] = [
     ...due.map((c) => item("review", c, "Due for review")),
-    ...weak.map((c) => item("refresh", c, "Still shaky, worth one more go")),
+    ...weak.map((c) => item("refresh", c, "Still shaky")),
     ...fresh.map((c) => item("bite", c, newReason(c))),
   ];
 
@@ -106,7 +106,7 @@ function urgency(c: PlannerConcept, now: Date): number {
 }
 
 function newReason(c: PlannerConcept): string {
-  return c.paperHits > 0 ? `New, in ${c.paperHits} past paper${c.paperHits > 1 ? "s" : ""}` : "New";
+  return c.paperHits > 0 ? `In ${c.paperHits} past paper${c.paperHits > 1 ? "s" : ""}` : "";
 }
 
 /** Whole calendar days from today to `date` (YYYY-MM-DD), both in Malaysia time. */

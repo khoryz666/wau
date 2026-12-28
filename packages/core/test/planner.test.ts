@@ -48,7 +48,7 @@ describe("planSession", () => {
       now,
     );
     expect(plan.map((p) => p.conceptId)).toEqual(["due", "weak", "new-high", "new-low"]);
-    expect(plan[2]!.reason).toBe("New, in 3 past papers");
+    expect(plan[2]!.reason).toBe("In 3 past papers");
   });
 
   it("respects the session length", () => {
