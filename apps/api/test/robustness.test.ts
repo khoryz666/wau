@@ -264,6 +264,24 @@ describe("addresses", () => {
   });
 });
 
+describe("fixes", () => {
+  it("says a blank answer was left blank", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { exam } = await json(
+      await h.request("POST", `/api/courses/${courseId}/exams`, { cookie, json: { kind: "quiz" } }),
+    );
+    const { items } = await json(
+      await h.request("POST", `/api/exams/${exam.id}/submit`, { cookie, json: {} }),
+    );
+    const fix = await json(
+      await h.request("POST", `/api/attempts/${items[0].attempt.id}/fix`, { cookie }),
+    );
+    expect(fix.explanation).toMatch(/^Left this blank: /);
+  });
+});
+
 describe("flags", () => {
   it("takes a flagged question out of reviews", async () => {
     const h = harness();

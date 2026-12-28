@@ -779,7 +779,9 @@ export const demoApi: Api = {
     const fix = await gen.fixMisconception({
       course: ctx(c),
       concept: { title: k.title, whyItMatters: k.whyItMatters, excerpt: k.excerpt },
-      misconception: a.misconception ?? `Answered "${a.response}".`,
+      misconception:
+        a.misconception ??
+        (a.response.trim() ? `Answered "${a.response}".` : "You left this one blank."),
     });
     const nq = addQuestion(c.id, k.id, normalizeQuestion(fix.question));
     save();

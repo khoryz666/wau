@@ -374,7 +374,10 @@ export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
     (await once(fixing, attemptId, async () => {
       const ai = deps.aiFor(user.id);
       const misconception =
-        row.misconception || `Answered "${row.response}" to: ${question.prompt}`;
+        row.misconception ||
+        (row.response?.trim()
+          ? `Answered "${row.response}" to: ${question.prompt}`
+          : `Left this blank: ${question.prompt}`);
       const draft = await spend(deps, user, "fix", ai.mode, () =>
         ai.generator.fixMisconception({
           course: courseContext(deps, user.id, course),
