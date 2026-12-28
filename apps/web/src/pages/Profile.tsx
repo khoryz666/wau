@@ -46,7 +46,7 @@ export function Profile() {
       });
       setKey("");
       await refresh();
-      setToast("Key saved. Generation now uses your key.");
+      setToast("Key saved");
     } catch (err) {
       setKeyError(err instanceof ApiError ? err.message : "Could not save the key.");
     }
@@ -79,7 +79,7 @@ export function Profile() {
                 value={usage.credits.remaining / usage.credits.allowance}
                 label="Credits left"
               />
-              <span className="small muted">Resets {reset}. Reviews are always free.</span>
+              <span className="small muted">Resets {reset}. Reviews are free.</span>
             </div>
             <div className="spread small">
               <span>Course builds</span>
@@ -91,28 +91,24 @@ export function Profile() {
         ) : (
           <p className="small muted">
             {ai.mode === "byok"
-              ? "You are using your own AI key, so there are no limits."
-              : "Offline draft mode: content is built from your notes with simple rules, and nothing is charged."}
+              ? "Your own AI key. No limits."
+              : "Offline draft mode. Nothing is charged."}
           </p>
         )}
         {usage.plan === "free" && (
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => setShowPlans((s) => !s)}
-          >
+          <button type="button" className="button" onClick={() => setShowPlans((s) => !s)}>
             See plans
           </button>
         )}
         {showPlans && (
           <div className="stack">
-            <div className="card card--gold stack" style={{ gap: 4 }}>
+            <div className="card stack" style={{ gap: 4 }}>
               <div className="spread">
                 <h3>Semester Pass</h3>
                 <strong>RM 39</strong>
               </div>
               <p className="small">
-                4 months, 300 credits a week, 8 course builds. Prepaid, never renews by itself.
+                4 months, 300 credits a week, 8 course builds. Never auto-renews.
               </p>
             </div>
             <div className="card stack" style={{ gap: 4 }}>
@@ -123,135 +119,133 @@ export function Profile() {
               <p className="small">300 credits a week, 2 course builds a month.</p>
             </div>
             <p className="small muted">
-              Online payment with FPX and e-wallets is coming soon. Until then, campus codes are
-              available from Wau ambassadors.
+              FPX and e-wallets are coming soon. For now, ask a Wau ambassador for a campus code.
             </p>
           </div>
         )}
       </section>
 
-      <section className="card stack">
-        <div className="row">
-          <Icon name="key" />
-          <h2>Your own AI key</h2>
-        </div>
-        {ai.key ? (
-          <>
-            <p className="small">
-              Saved {ai.key.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"} key ending
-              in {ai.key.last4}
-              {ai.key.model ? `, model ${ai.key.model}` : ""}. Generation uses it and costs no
-              credits.
-            </p>
-            <button
-              type="button"
-              className="button"
-              onClick={async () => {
-                try {
-                  await api.deleteKey();
-                  await refresh();
-                  setToast("Key removed.");
-                } catch {
-                  setToast("Could not remove the key. Try again.");
-                }
-              }}
-            >
-              Remove key
-            </button>
-          </>
-        ) : (
-          <form className="stack" onSubmit={saveKey}>
-            <p className="small muted">
-              Use your own key from any AI provider for unlimited generation. It is encrypted and
-              never shown again.
-            </p>
-            <div className="field">
-              <span className="field__label" id="provider-label">
-                Provider
-              </span>
-              <div className="chips" role="radiogroup" aria-labelledby="provider-label">
+      <div className="card rows">
+        <details>
+          <summary className="list-row">
+            <Icon name="key" />
+            <span className="list-row__text">Your own AI key</span>
+            {ai.key && <span className="list-row__side">Ends in {ai.key.last4}</span>}
+            <span className="fold__arrow">
+              <Icon name="next" size={20} />
+            </span>
+          </summary>
+          <div className="fold__body">
+            {ai.key ? (
+              <>
+                <p style={{ marginBottom: 12 }}>
+                  {ai.key.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"}
+                  {ai.key.model ? `, ${ai.key.model}` : ""}. No credits used.
+                </p>
                 <button
                   type="button"
-                  role="radio"
-                  className="chip"
-                  aria-checked={provider === "anthropic"}
-                  onClick={() => setProvider("anthropic")}
+                  className="button"
+                  onClick={async () => {
+                    try {
+                      await api.deleteKey();
+                      await refresh();
+                      setToast("Key removed");
+                    } catch {
+                      setToast("Could not remove the key. Try again.");
+                    }
+                  }}
                 >
-                  Anthropic
+                  Remove key
                 </button>
-                <button
-                  type="button"
-                  role="radio"
-                  className="chip"
-                  aria-checked={provider === "openai-compatible"}
-                  onClick={() => setProvider("openai-compatible")}
-                >
-                  Other provider
+              </>
+            ) : (
+              <form className="stack" onSubmit={saveKey}>
+                <p className="small muted">No limits. Stored encrypted, never shown again.</p>
+                <div className="field">
+                  <span className="field__label" id="provider-label">
+                    Provider
+                  </span>
+                  <div className="chips" role="radiogroup" aria-labelledby="provider-label">
+                    <button
+                      type="button"
+                      role="radio"
+                      className="chip"
+                      aria-checked={provider === "anthropic"}
+                      onClick={() => setProvider("anthropic")}
+                    >
+                      Anthropic
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      className="chip"
+                      aria-checked={provider === "openai-compatible"}
+                      onClick={() => setProvider("openai-compatible")}
+                    >
+                      Other
+                    </button>
+                  </div>
+                  {provider === "openai-compatible" && (
+                    <span className="hint">Any OpenAI-compatible API.</span>
+                  )}
+                </div>
+                {provider === "openai-compatible" && (
+                  <label className="field">
+                    <span className="field__label">API address</span>
+                    <input
+                      className="input"
+                      type="url"
+                      value={baseUrl}
+                      onChange={(e) => setBaseUrl(e.target.value)}
+                      placeholder="https://api.example.com/v1"
+                      required
+                    />
+                  </label>
+                )}
+                <label className="field">
+                  <span className="field__label">
+                    Model {provider === "anthropic" && <span className="muted">(optional)</span>}
+                  </span>
+                  <input
+                    className="input"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    placeholder="Model name"
+                    required={provider === "openai-compatible"}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__label">API key</span>
+                  <input
+                    className="input"
+                    type="password"
+                    value={key}
+                    onChange={(e) => setKey(e.target.value)}
+                    autoComplete="off"
+                  />
+                </label>
+                {keyError && <div className="alert">{keyError}</div>}
+                <button className="button" disabled={!key.trim()}>
+                  Save key
                 </button>
-              </div>
-              {provider === "openai-compatible" && (
-                <span className="hint">Any online service with an OpenAI-compatible API.</span>
-              )}
-            </div>
-            {provider === "openai-compatible" && (
-              <label className="field">
-                <span className="field__label">API address</span>
-                <input
-                  className="input"
-                  type="url"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder="https://api.example.com/v1"
-                  required
-                />
-              </label>
+              </form>
             )}
-            <label className="field">
-              <span className="field__label">
-                Model {provider === "anthropic" && <span className="muted">(optional)</span>}
-              </span>
-              <input
-                className="input"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder="Model name"
-                required={provider === "openai-compatible"}
-                autoComplete="off"
-              />
-            </label>
-            <label className="field">
-              <span className="field__label">API key</span>
-              <input
-                className="input"
-                type="password"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            {keyError && <div className="alert">{keyError}</div>}
-            <button className="button" disabled={!key.trim()}>
-              Save key
-            </button>
-          </form>
-        )}
-      </section>
-
-      <Link to="/profile/memory" className="card card--link spread">
-        <div className="row">
-          <Icon name="brain" />
-          <div>
-            <h3>What Wau remembers</h3>
-            <span className="small muted">Your weak spots and strengths, per course</span>
           </div>
-        </div>
-        <Icon name="next" />
-      </Link>
+        </details>
+        <Link to="/profile/memory" className="list-row">
+          <Icon name="brain" />
+          <span className="list-row__text">What Wau remembers</span>
+          <span className="fold__arrow">
+            <Icon name="next" size={20} />
+          </span>
+        </Link>
+      </div>
 
-      <section className="stack">
+      <div className="card rows">
         <button
           type="button"
-          className="button"
+          className="list-row"
           onClick={async () => {
             await signOut();
             navigate("/", { replace: true });
@@ -260,19 +254,12 @@ export function Profile() {
           Sign out
         </button>
         {!confirmDelete ? (
-          <button
-            type="button"
-            className="button button--quiet"
-            onClick={() => setConfirmDelete(true)}
-          >
+          <button type="button" className="list-row" onClick={() => setConfirmDelete(true)}>
             Delete my account
           </button>
         ) : (
-          <div className="card card--bad stack">
-            <p className="small">
-              This deletes your account, courses and progress for good. Export your courses first if
-              you want to keep them.
-            </p>
+          <div className="stack" style={{ padding: 16 }}>
+            <p>Delete your account, courses and progress for good? Export first to keep them.</p>
             <button
               type="button"
               className="button button--danger"
@@ -294,7 +281,7 @@ export function Profile() {
             </button>
           </div>
         )}
-      </section>
+      </div>
       {toast && <Toast message={toast} onDone={() => setToast("")} />}
     </main>
   );

@@ -57,7 +57,7 @@ export function ReviewCard({
 
   return (
     <main className="screen screen--flow">
-      <span className="eyebrow">Review: {concept.title}</span>
+      <span className="eyebrow">{concept.title}</span>
       <h2>{question.prompt}</h2>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />
       {result && <Verdict result={result} type={question.type} />}

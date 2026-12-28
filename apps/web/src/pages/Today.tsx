@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { SessionItem } from "@wau/core";
 import { Dock } from "../components/Chrome";
+import { LogoMark } from "../components/Logo";
 import { Empty, ErrorNote, Loading } from "../components/Feedback";
 import { useAuth } from "../lib/auth";
 import { api } from "../lib/api";
@@ -26,7 +27,7 @@ function greeting(name: string): string {
 
 const TYPE_LABEL: Record<SessionItem["type"], string> = {
   review: "Review",
-  refresh: "Refresh",
+  refresh: "Still shaky",
   bite: "New",
 };
 
@@ -36,32 +37,38 @@ export function Today() {
   const today = useLoad(() => api.today(minutes), [minutes]);
   const navigate = useNavigate();
   const example = useExampleCourse();
+  const [startNew, setStartNew] = useState(false);
 
   const t = today.data;
   const unfinished = loadSession();
-  const canResume =
-    unfinished && unfinished.index > 0 && unfinished.index < unfinished.items.length;
+  const resume =
+    !startNew && unfinished && unfinished.index > 0 && unfinished.index < unfinished.items.length
+      ? unfinished
+      : null;
+  const items = resume ? resume.items.slice(resume.index) : (t?.items ?? []);
   return (
     <main className="screen">
-      <div className="stack" style={{ gap: 4 }}>
-        <h1>{greeting(me?.user.displayName ?? "there")}</h1>
-        {t?.nextExam && (
-          <p className="muted">
-            {t.nextExam.courseTitle} exam{" "}
-            {t.nextExam.daysLeft === 0
-              ? "is today"
-              : `in ${t.nextExam.daysLeft} day${t.nextExam.daysLeft === 1 ? "" : "s"}`}
-          </p>
-        )}
-      </div>
+      <h1>{greeting(me?.user.displayName ?? "there")}</h1>
+
+      {t?.nextExam && (
+        <div className="spread">
+          <div className="stack" style={{ gap: 4 }}>
+            <span className="big-number">{t.nextExam.daysLeft || "Today"}</span>
+            <span className="muted">
+              {t.nextExam.daysLeft > 0 && `day${t.nextExam.daysLeft === 1 ? "" : "s"} to `}
+              {t.nextExam.courseTitle}
+            </span>
+          </div>
+          <LogoMark size={64} />
+        </div>
+      )}
 
       {today.loading && !t && <Loading label="Planning your session" />}
       {today.error && <ErrorNote message={today.error.message} onRetry={today.reload} />}
 
       {t && t.courseCount === 0 && (
         <Empty
-          title="Let's start with one course"
-          body="Upload your lecture notes and past papers, or try a sample course first to see how Wau works."
+          title="Start with one course"
           action={
             <div className="stack" style={{ width: "100%" }}>
               <button
@@ -70,13 +77,13 @@ export function Today() {
                 onClick={example.start}
                 disabled={example.busy}
               >
-                {example.busy ? example.message : "Try the sample course"}
+                {example.busy ? example.message : "Try a sample"}
               </button>
               <Link to="/courses/new" className="button">
-                Add my own course
+                Add my course
               </Link>
               <Link to="/courses/new?join=1" className="button button--quiet">
-                I have a share code
+                Use a share code
               </Link>
               {example.error && <div className="alert">{example.error}</div>}
             </div>
@@ -86,11 +93,10 @@ export function Today() {
 
       {t && t.courseCount > 0 && t.conceptCount === 0 && (
         <Empty
-          title="Finish setting up your course"
-          body="Add your notes and build the course map. Then your daily plan appears here."
+          title="Your course needs notes"
           action={
             <Link to="/courses" className="button button--primary">
-              Go to my courses
+              Finish set-up
             </Link>
           }
         />
@@ -98,11 +104,8 @@ export function Today() {
 
       {t && t.conceptCount > 0 && (
         <>
-          <div className="stack" style={{ gap: 8 }}>
-            <span className="eyebrow" id="length-label">
-              How much time do you have?
-            </span>
-            <div className="chips" role="radiogroup" aria-labelledby="length-label">
+          {!resume && (
+            <div className="chips" role="radiogroup" aria-label="Session length">
               {LENGTHS.map((m) => (
                 <button
                   key={m}
@@ -116,77 +119,70 @@ export function Today() {
                 </button>
               ))}
             </div>
-          </div>
-
-          {canResume && (
-            <Link to="/session" className="card card--gold card--link spread">
-              <div className="stack" style={{ gap: 2 }}>
-                <h3>Pick up where you left off</h3>
-                <span className="small muted">
-                  {unfinished.index} of {unfinished.items.length} done in your last session
-                </span>
-              </div>
-              <span className="tag">Resume</span>
-            </Link>
           )}
 
-          {t.items.length === 0 ? (
+          {items.length === 0 ? (
             <Empty
               title="All caught up"
-              body="Nothing is due. A quick quiz shows what to work on next."
               action={
                 <Link to="/courses" className="button">
-                  Pick a course
+                  Take a quiz
                 </Link>
               }
             />
           ) : (
-            <div className="stack">
-              <div className="card card--ink">
-                <h2>Your {minutes} minutes</h2>
-                <p className="muted small">{summary(t.items)}</p>
-              </div>
-              {t.items.map((item) => (
-                <div key={`${item.type}-${item.conceptId}`} className="card spread">
-                  <div className="stack" style={{ gap: 2 }}>
-                    <h3>{item.title}</h3>
-                    <span className="small muted">
-                      {item.courseTitle}. {item.reason}.
-                    </span>
-                  </div>
-                  <span className={`tag ${item.type === "bite" ? "tag--gold" : ""}`}>
-                    {TYPE_LABEL[item.type]}
+            <ul className="card rows">
+              {items.map((item) => (
+                <li key={`${item.type}-${item.conceptId}`} className="list-row">
+                  <span className="list-row__text">
+                    {item.title}
+                    {item.type === "bite" && item.reason && (
+                      <span className="small muted" style={{ display: "block" }}>
+                        {item.reason}
+                      </span>
+                    )}
                   </span>
-                </div>
+                  <span className="list-row__side">{TYPE_LABEL[item.type]}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
-          {t.items.length > 0 && (
+          {items.length > 0 && (
             <Dock>
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() => {
-                  startSession(t.items);
-                  navigate("/session");
-                }}
-              >
-                Start session
-              </button>
+              {resume ? (
+                <>
+                  <Link to="/session" className="button button--primary">
+                    Resume
+                    <span className="button__note">{items.length} left</span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="button button--quiet"
+                    onClick={() => setStartNew(true)}
+                  >
+                    New session
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  onClick={() => {
+                    startSession(items);
+                    navigate("/session");
+                  }}
+                >
+                  Start
+                  <span className="button__note">
+                    {items.reduce((sum, i) => sum + i.minutes, 0)} min
+                  </span>
+                </button>
+              )}
             </Dock>
           )}
         </>
       )}
     </main>
   );
-}
-
-function summary(items: SessionItem[]): string {
-  const reviews = items.filter((i) => i.type !== "bite").length;
-  const bites = items.filter((i) => i.type === "bite").length;
-  const parts = [];
-  if (reviews) parts.push(`${reviews} review${reviews > 1 ? "s" : ""}`);
-  if (bites) parts.push(`${bites} new bite${bites > 1 ? "s" : ""}`);
-  return `${parts.join(" and ")}, about ${items.reduce((s, i) => s + i.minutes, 0)} minutes.`;
 }

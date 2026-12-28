@@ -39,9 +39,9 @@ describe("Fix all", () => {
       .spyOn(api, "flagQuestion")
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue({ ok: true });
-    fireEvent.click(await screen.findByRole("button", { name: "Something wrong?" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Report" }));
     fireEvent.click(await screen.findByRole("button", { name: "Could not send. Try again" }));
-    await screen.findByText(/will not see this question again/);
+    await screen.findByText(/will not see it again/);
     expect(flag).toHaveBeenLastCalledWith("q-a");
     fireEvent.click(screen.getByRole("button", { name: "Next fix" }));
     await screen.findByText("Prompt b");

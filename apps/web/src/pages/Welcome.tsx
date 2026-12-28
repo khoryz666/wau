@@ -37,12 +37,9 @@ export function Welcome() {
   return (
     <main className="screen screen--flow" style={{ justifyContent: "center", paddingBottom: 40 }}>
       <Wordmark />
-      <div className="stack" style={{ marginTop: 8 }}>
-        <h1>See the whole course. Then learn it, five minutes at a time.</h1>
-        <p className="muted">
-          Turn your slides and past papers into a course map, short lessons and mock exams that mark
-          you instantly.
-        </p>
+      <div className="stack" style={{ marginBlock: "24px 12px" }}>
+        <h1>See the whole course.</h1>
+        <p className="muted">Then learn it, five minutes at a time.</p>
       </div>
 
       <div className="chips" role="tablist" aria-label="Account">
@@ -54,7 +51,7 @@ export function Welcome() {
           aria-selected={mode === "signup"}
           onClick={() => setMode("signup")}
         >
-          New here
+          Sign up
         </button>
         <button
           type="button"
@@ -64,14 +61,14 @@ export function Welcome() {
           aria-selected={mode === "signin"}
           onClick={() => setMode("signin")}
         >
-          I have an account
+          Sign in
         </button>
       </div>
 
       <form className="stack" onSubmit={submit}>
         {mode === "signup" && (
           <label className="field">
-            <span className="field__label">What should we call you?</span>
+            <span className="field__label">Name</span>
             <input
               className="input"
               value={name}
@@ -101,18 +98,15 @@ export function Welcome() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             minLength={mode === "signup" ? 8 : undefined}
+            placeholder={mode === "signup" ? "8 characters or more" : undefined}
             required
           />
-          {mode === "signup" && <span className="hint">At least 8 characters.</span>}
         </label>
         {error && <div className="alert">{error}</div>}
         <button className="button button--primary" disabled={busy}>
-          {busy ? "One moment" : mode === "signup" ? "Create my account" : "Sign in"}
+          {busy ? "One moment" : mode === "signup" ? "Create account" : "Sign in"}
         </button>
       </form>
-      <p className="small muted center">
-        Free to start. Everything you make is yours to export, always.
-      </p>
     </main>
   );
 }

@@ -69,7 +69,7 @@ export function AnswerInput({
           className="textarea"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Write your answer in your own words"
+          placeholder="In your own words"
           disabled={Boolean(result)}
         />
       )}
@@ -78,16 +78,13 @@ export function AnswerInput({
 }
 
 export function Verdict({ result, type }: { result: AnswerResult; type: PublicQuestion["type"] }) {
+  const closed = type === "mcq" || type === "cloze";
+  // The right option is already highlighted, so only say what the screen does not.
+  const text = closed ? result.explanation : result.feedback;
   return (
     <div className={`card ${result.correct ? "card--good" : "card--bad"} stack`} role="status">
-      <h3>
-        {result.correct
-          ? "Correct"
-          : type === "mcq" || type === "cloze"
-            ? "Not quite"
-            : "Needs work"}
-      </h3>
-      <p>{result.feedback}</p>
+      <h3>{result.correct ? "Correct" : closed ? "Not quite" : "Needs work"}</h3>
+      {text && text !== result.answer && <p>{text}</p>}
       {!result.correct && type !== "mcq" && result.answer && (
         <p className="small">
           <strong>A strong answer:</strong> {result.answer}
@@ -97,7 +94,7 @@ export function Verdict({ result, type }: { result: AnswerResult; type: PublicQu
   );
 }
 
-/** "Something wrong?" (FR-38). `flag` tells the server; `thanks` says what happens next. */
+/** "Report" (FR-38): this is wrong. `flag` tells the server; `thanks` says what happens next. */
 export function FlagButton({ flag, thanks }: { flag: () => Promise<unknown>; thanks: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   if (status === "sent")
@@ -120,10 +117,9 @@ export function FlagButton({ flag, thanks }: { flag: () => Promise<unknown>; tha
         );
       }}
     >
-      <Icon name="flag" size={18} />{" "}
-      {status === "failed" ? "Could not send. Try again" : "Something wrong?"}
+      <Icon name="flag" size={18} /> {status === "failed" ? "Could not send. Try again" : "Report"}
     </button>
   );
 }
 
-export const QUESTION_FLAGGED = "Thanks. You will not see this question again.";
+export const QUESTION_FLAGGED = "Reported. You will not see it again.";

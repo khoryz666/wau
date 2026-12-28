@@ -55,7 +55,7 @@ export function Session() {
           <p className="muted">
             {session.correct === total
               ? "Every answer right. That sticks."
-              : "Missed ones come back sooner, so they stick next time."}
+              : "Missed ones come back sooner."}
           </p>
         </div>
         <Dock flow>

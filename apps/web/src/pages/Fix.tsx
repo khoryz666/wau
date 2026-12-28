@@ -59,12 +59,10 @@ function FixFlow({ attemptId }: { attemptId: string }) {
     <main className="screen screen--flow">
       <TopBar title={queue.length ? `${queue.length} more to fix` : "Fix"} fallback="/" close />
       <span className="eyebrow">{conceptTitle}</span>
-      <div className="card card--gold stack">
-        <h2>Here is the catch</h2>
-        <p style={{ fontSize: 16, lineHeight: 1.6 }}>{explanation}</p>
+      <div className="quote">
+        <p>{explanation}</p>
       </div>
-      <h2>Try a fresh one</h2>
-      <p>{question.prompt}</p>
+      <h2>{question.prompt}</h2>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />
       {result && <Verdict result={result} type={question.type} />}
       {result && (

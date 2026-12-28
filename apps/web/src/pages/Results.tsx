@@ -1,15 +1,15 @@
 /**
  * Exam results (FR-54, FR-55): the score, then what to fix.
- * Intent: lead with what to do next. Wrong answers come first, each with the reason and a Fix
- * button; Fix all queues them so the student never has to pick.
+ * Intent: lead with what to do next. Wrong answers come first, one line each; opening one shows the
+ * reason, a strong answer and Fix. Fix all queues them so the student never has to pick.
  */
-import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CREDIT_COST } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
+import { Icon } from "../components/Icon";
 import { FlagButton, QUESTION_FLAGGED } from "../components/Answer";
 import { ErrorNote, Loading } from "../components/Feedback";
-import { api } from "../lib/api";
+import { api, type ExamResults } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLoad } from "../lib/useLoad";
 
@@ -24,7 +24,6 @@ export function Results() {
   const results = useLoad(() => api.results(examId), [examId]);
   const { me } = useAuth();
   const hosted = me?.ai.mode === "hosted";
-  const [open, setOpen] = useState<string | null>(null);
 
   if (results.loading && !results.data)
     return (
@@ -53,52 +52,17 @@ export function Results() {
           {score} of {exam.maxScore}
         </div>
         <p className="muted">
-          {wrong.length === 0
-            ? "Nothing to fix. Well done."
-            : `${wrong.length} answer${wrong.length > 1 ? "s" : ""} to fix. Fixing now is the fastest way to raise your score.`}
+          {wrong.length === 0 ? "Nothing to fix. Well done." : `${wrong.length} to fix`}
         </p>
       </div>
 
-      {wrong.map((i) => (
-        <div key={i.question.id} className="card stack" style={{ gap: 8 }}>
-          <div className="spread">
-            <span className="eyebrow">{i.conceptTitle}</span>
-            <span className="tag tag--bad">{Math.round((i.attempt?.score ?? 0) * 100)}%</span>
-          </div>
-          <h3>{i.question.prompt}</h3>
-          <p className="small">{i.attempt?.misconception ?? i.attempt?.feedback}</p>
-          {open === i.question.id && (
-            <div className="stack small" style={{ gap: 6 }}>
-              <p>
-                <strong>You wrote:</strong> {i.attempt?.response || "No answer"}
-              </p>
-              <p>
-                <strong>A strong answer:</strong> {i.question.answer}
-              </p>
-              <p className="muted">{i.attempt?.feedback}</p>
-              <FlagButton flag={() => api.flagQuestion(i.question.id)} thanks={QUESTION_FLAGGED} />
-            </div>
-          )}
-          <div className="row">
-            <Link
-              to={`/fix/${i.attempt!.id}`}
-              className="button button--primary"
-              style={{ minHeight: 44 }}
-            >
-              Fix this
-              {hosted && <span className="button__note">{credits(1)}</span>}
-            </Link>
-            <button
-              type="button"
-              className="button"
-              style={{ minHeight: 44 }}
-              onClick={() => setOpen(open === i.question.id ? null : i.question.id)}
-            >
-              {open === i.question.id ? "Hide" : "Details"}
-            </button>
-          </div>
+      {wrong.length > 0 && (
+        <div className="card rows">
+          {wrong.map((i) => (
+            <WrongAnswer key={i.question.id} item={i} hosted={hosted} />
+          ))}
         </div>
-      ))}
+      )}
 
       {right.length > 0 && (
         <div className="card card--good">
@@ -137,5 +101,47 @@ export function Results() {
         )}
       </Dock>
     </main>
+  );
+}
+
+function WrongAnswer({ item, hosted }: { item: ExamResults["items"][number]; hosted: boolean }) {
+  const { question, conceptTitle } = item;
+  const attempt = item.attempt!;
+  return (
+    <details>
+      <summary className="list-row">
+        <span className="list-row__text">{question.prompt}</span>
+        {attempt.score > 0 && <span className="tag">{Math.round(attempt.score * 100)}%</span>}
+        <span className="fold__arrow">
+          <Icon name="next" size={20} />
+        </span>
+      </summary>
+      <div className="fold__body stack">
+        <span className="eyebrow">{conceptTitle}</span>
+        {!attempt.response ? (
+          <p>Left blank.</p>
+        ) : (
+          question.type !== "mcq" && <p>{attempt.misconception ?? attempt.feedback}</p>
+        )}
+        {attempt.response && (
+          <p>
+            <strong>You wrote:</strong> {attempt.response}
+          </p>
+        )}
+        <p>
+          <strong>A strong answer:</strong> {question.answer}
+        </p>
+        {attempt.response && attempt.misconception && question.type !== "mcq" && (
+          <p className="muted">{attempt.feedback}</p>
+        )}
+        <div className="spread">
+          <Link to={`/fix/${attempt.id}`} className="button" style={{ minHeight: 44 }}>
+            Fix
+            {hosted && <span className="button__note">{credits(1)}</span>}
+          </Link>
+          <FlagButton flag={() => api.flagQuestion(question.id)} thanks={QUESTION_FLAGGED} />
+        </div>
+      </div>
+    </details>
   );
 }

@@ -21,16 +21,11 @@ export function Memory() {
     <main className="screen">
       <TopBar fallback="/profile" title="Profile" />
       <h1>What Wau remembers</h1>
-      <p className="muted small">
-        Wau uses these to shape your next bites and questions. Delete anything you do not want used.
-      </p>
+      <p className="muted">These shape your next bites.</p>
       {memory.loading && !memory.data && <Loading label="Loading" />}
       {memory.error && <ErrorNote message={memory.error.message} onRetry={memory.reload} />}
       {memory.data && entries.length === 0 && (
-        <Empty
-          title="Nothing yet"
-          body="As you answer questions, Wau notes what to work on and what you already know."
-        />
+        <Empty title="Nothing yet" body="Answer a few questions first." />
       )}
       <div className="stack">
         {entries.map((e) => (

@@ -48,7 +48,7 @@ export function NewCourse() {
           aria-selected={mode === "create"}
           onClick={() => setMode("create")}
         >
-          Start from my files
+          My files
         </button>
         <button
           type="button"
@@ -58,7 +58,7 @@ export function NewCourse() {
           aria-selected={mode === "join"}
           onClick={() => setMode("join")}
         >
-          I have a code
+          Share code
         </button>
       </div>
 
@@ -78,7 +78,7 @@ export function NewCourse() {
             </label>
             <div className="field">
               <span className="field__label" id="kind-label">
-                Type of course
+                Type
               </span>
               <div className="chips" role="radiogroup" aria-labelledby="kind-label">
                 <button
@@ -100,12 +100,7 @@ export function NewCourse() {
                   Language
                 </button>
               </div>
-              <span className="hint">
-                {kind === "conceptual"
-                  ? "Ideas and theory, like marketing, law or psychology."
-                  : "Vocabulary, grammar, reading and translation."}{" "}
-                Wau does not support calculation or proof courses.
-              </span>
+              <span className="hint">Not for calculation or proof courses.</span>
             </div>
             <label className="field">
               <span className="field__label">Exam date (optional)</span>
@@ -115,9 +110,6 @@ export function NewCourse() {
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
               />
-              <span className="hint">
-                Wau makes sure everything comes back for review before this date.
-              </span>
             </label>
           </>
         ) : (
@@ -133,16 +125,13 @@ export function NewCourse() {
               autoComplete="off"
               required
             />
-            <span className="hint">
-              You get your own copy of the course map. Your classmate's files are never shared.
-            </span>
           </label>
         )}
         {error && <div className="alert">{error}</div>}
       </form>
       <Dock flow>
         <button form="course-form" className="button button--primary" disabled={busy}>
-          {busy ? "One moment" : mode === "create" ? "Next: add files" : "Join course"}
+          {busy ? "One moment" : mode === "create" ? "Add files" : "Join course"}
         </button>
       </Dock>
     </main>

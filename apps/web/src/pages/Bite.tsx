@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { sentences } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading } from "../components/Feedback";
 import { Reel } from "../components/Reel";
@@ -58,7 +59,7 @@ export function BiteFlow({
   if (bite.loading && !bite.data)
     return (
       <main className="screen screen--flow">
-        <Loading label="Writing your bite. The first time takes a few seconds." />
+        <Loading label="Writing your bite" />
       </main>
     );
   if (bite.error || !bite.data) {
@@ -78,7 +79,9 @@ export function BiteFlow({
     );
   }
 
-  const { concept, bite: b, check, next, courseTitle } = bite.data;
+  const { concept, bite: b, check, next } = bite.data;
+
+  const [lead, ...rest] = sentences(b.text);
 
   async function submitCheck() {
     setChecking(true);
@@ -94,7 +97,9 @@ export function BiteFlow({
 
   return (
     <main className="screen screen--flow">
-      {!inSession && <TopBar title={courseTitle} fallback={`/courses/${concept.courseId}`} close />}
+      {!inSession && (
+        <TopBar title={concept.title} fallback={`/courses/${concept.courseId}`} close />
+      )}
       <div className="steps" aria-label={`Step ${STEPS.indexOf(step) + 1} of ${STEPS.length}`}>
         {STEPS.map((s, i) => (
           <span
@@ -103,34 +108,31 @@ export function BiteFlow({
           />
         ))}
       </div>
-      <span className="eyebrow">{concept.title}</span>
+      {inSession && <span className="eyebrow">{concept.title}</span>}
 
       {step === "hook" && (
         <>
-          <h1>Guess first</h1>
-          <div className="card card--gold">
-            <h2 style={{ fontSize: 19 }}>{concept.hookQuestion}</h2>
+          <div className="stack" style={{ gap: 8 }}>
+            <span className="eyebrow">Guess first</span>
+            <h1>{concept.hookQuestion}</h1>
           </div>
           <label className="field">
-            <span className="field__label">Your guess</span>
+            <span className="sr-only">Your guess</span>
             <textarea
               className="textarea"
               style={{ minHeight: 96 }}
               value={guess}
               onChange={(e) => setGuess(e.target.value)}
-              placeholder="One line is enough"
+              placeholder="A wrong guess helps too"
             />
           </label>
-          <p className="small muted">
-            A wrong guess still helps. You will remember the answer better.
-          </p>
           <Dock flow>
             <button
               type="button"
               className="button button--primary"
               onClick={() => setStep("reel")}
             >
-              {guess.trim() ? "Show me" : "Skip and show me"}
+              {guess.trim() ? "Show me" : "Skip"}
             </button>
           </Dock>
         </>
@@ -153,26 +155,20 @@ export function BiteFlow({
 
       {step === "read" && (
         <>
-          <h1>The short version</h1>
           {guess.trim() && (
-            <div className="card">
+            <div className="quote">
               <span className="eyebrow">You guessed</span>
               <p>{guess}</p>
             </div>
           )}
-          <div className="card">
-            <p style={{ fontSize: 17, lineHeight: 1.6 }}>{b.text}</p>
-          </div>
-          {b.keyTerms.length > 0 && (
-            <div className="chips" aria-label="Key terms">
-              {b.keyTerms.map((t) => (
-                <span key={t} className="tag">
-                  {t}
-                </span>
-              ))}
+          <h1 className="lead">{lead}</h1>
+          <p>{rest.join(" ")}</p>
+          {!b.text.includes(concept.whyItMatters) && (
+            <div className="card">
+              <span className="eyebrow">Why it matters</span>
+              <p>{concept.whyItMatters}</p>
             </div>
           )}
-          <p className="small muted">Why it matters: {concept.whyItMatters}</p>
           <Dock flow>
             <button
               type="button"
@@ -206,7 +202,7 @@ export function BiteFlow({
               )}
               <FlagButton
                 flag={() => api.flagBite(concept.id)}
-                thanks="Thanks. This bite will be rewritten next time."
+                thanks="Reported. It will be rewritten."
               />
             </div>
           )}

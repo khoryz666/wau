@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Dock, TopBar } from "../components/Chrome";
+import { MasteryKite } from "../components/Logo";
 import { ErrorNote, Loading, Meter } from "../components/Feedback";
 import { api, type TeachbackResult } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -53,7 +54,7 @@ export function Teach() {
     <main className="screen screen--flow">
       <TopBar title={concept.title} fallback={`/courses/${concept.courseId}`} />
       <h1>Explain it to a friend</h1>
-      <p className="muted">Pretend they missed the lecture. Use your own words and one example.</p>
+      <p className="muted">Your own words, one example.</p>
       <label className="field">
         <span className="sr-only">Your explanation</span>
         <textarea
@@ -73,21 +74,14 @@ export function Teach() {
         >
           <div className="spread">
             <h2>{result.score} of 10</h2>
-            <span className="small muted">Mastery {Math.round(result.mastery * 100)}%</span>
+            <MasteryKite value={result.mastery} />
           </div>
           <Meter value={result.score / 10} good={result.score >= 6} label="Explanation score" />
           <p>{result.feedback}</p>
           {result.missing.length > 0 && (
-            <div className="stack" style={{ gap: 6 }}>
-              <span className="eyebrow">Missing</span>
-              <div className="chips">
-                {result.missing.map((m) => (
-                  <span key={m} className="tag tag--bad">
-                    {m}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <p>
+              <strong>Missing:</strong> {result.missing.join(", ")}
+            </p>
           )}
         </div>
       )}
@@ -99,7 +93,7 @@ export function Teach() {
             disabled={text.trim().length < 20 || busy}
             onClick={check}
           >
-            {busy ? "Checking" : "Check my explanation"}
+            {busy ? "Checking" : "Check"}
             {me?.ai.mode === "hosted" && <span className="button__note">1 credit</span>}
           </button>
         ) : (

@@ -32,13 +32,13 @@ export function Empty({
   action,
 }: {
   title: string;
-  body: string;
+  body?: string;
   action?: ReactNode;
 }) {
   return (
-    <div className="card empty">
+    <div className="empty">
       <h2>{title}</h2>
-      <p className="muted">{body}</p>
+      {body && <p className="muted">{body}</p>}
       {action}
     </div>
   );

@@ -12,12 +12,14 @@ import {
   CREDIT_COST,
   daysUntil,
   EXAM_FORMAT,
+  MASTERED,
   type ExamKind,
   type Job,
   type SourceKind,
 } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading, Meter, Toast } from "../components/Feedback";
+import { MasteryKite } from "../components/Logo";
 import { Icon } from "../components/Icon";
 import { api, ApiError, type CourseDetail } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -128,7 +130,7 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
           <div style={{ width: "100%" }}>
             <Meter value={job.progress} label="Build progress" />
           </div>
-          <p className="small muted">You can leave this screen. The map keeps building.</p>
+          <p className="small muted">It keeps building if you leave.</p>
           <Link to="/courses" className="button button--quiet">
             Back to courses
           </Link>
@@ -146,12 +148,9 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
 
       <section className="stack">
         <div className="spread">
-          <h2>1. Lecture notes</h2>
-          {notes.length > 0 && <span className="tag tag--good">{notes.length} added</span>}
+          <h2>Lecture notes</h2>
+          <span className="small muted">PDF, DOCX, TXT or MD</span>
         </div>
-        <p className="small muted">
-          Slides or notes as PDF, DOCX, TXT or Markdown. Wau builds the map from these.
-        </p>
         <FileList files={notes} onRemove={remove} />
         <button
           type="button"
@@ -177,12 +176,9 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
 
       <section className="stack">
         <div className="spread">
-          <h2>2. Past year papers</h2>
-          {papers.length > 0 && <span className="tag tag--good">{papers.length} added</span>}
+          <h2>Past papers</h2>
+          <span className="small muted">Optional</span>
         </div>
-        <p className="small muted">
-          Optional, but they show what the exam really asks and shape your mock exams.
-        </p>
         <FileList files={papers} onRemove={remove} />
         <button
           type="button"
@@ -219,15 +215,12 @@ function CourseSetup({ detail, reload }: { detail: CourseDetail; reload: () => v
           disabled={notes.length === 0}
           onClick={build}
         >
-          Build my course map
+          {notes.length === 0 ? "Add notes to start" : "Build course map"}
         </button>
         {me?.ai.mode === "hosted" && builds && (
           <span className="small muted center">
-            Uses 1 of your {builds.remaining} course builds left
+            {builds.remaining} build{builds.remaining === 1 ? "" : "s"} left
           </span>
-        )}
-        {notes.length === 0 && (
-          <span className="small muted center">Add at least one notes file first.</span>
         )}
       </Dock>
     </main>
@@ -300,7 +293,7 @@ function CourseMap({
   const { course, modules } = detail;
   const concepts = modules.flatMap((m) => m.concepts);
   const nextConcept = concepts.find((c) => !c.studied);
-  const mastered = concepts.filter((c) => c.mastery >= 0.8).length;
+  const mastered = concepts.filter((c) => c.mastery >= MASTERED).length;
   const hosted = me?.ai.mode === "hosted";
   const daysLeft = course.examDate ? daysUntil(course.examDate, new Date()) : null;
 
@@ -326,9 +319,7 @@ function CourseMap({
         () => true,
         () => false,
       );
-      setToast(
-        copied ? "Code copied. Send it to your classmates." : "Send this code to classmates.",
-      );
+      setToast(copied ? "Code copied" : "Send this code to classmates");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not share.");
     }
@@ -342,32 +333,34 @@ function CourseMap({
 
   return (
     <main className="screen">
-      <TopBar fallback="/courses" title="Courses" />
-      <div className="stack" style={{ gap: 6 }}>
+      <TopBar fallback="/courses" />
+      <div className="stack" style={{ gap: 8 }}>
         <h1>{course.title}</h1>
-        <p className="muted small">
-          {mastered} of {concepts.length} mastered
-          {daysLeft !== null && daysLeft >= 0
-            ? `. Exam in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
-            : ""}
-        </p>
         <Meter
           value={concepts.length ? mastered / concepts.length : 0}
           good
           label="Course mastered"
         />
+        <p className="spread muted small">
+          <span>
+            {mastered} of {concepts.length} mastered
+          </span>
+          {daysLeft !== null && daysLeft >= 0 && (
+            <span>
+              {daysLeft === 0 ? "Exam today" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`}
+            </span>
+          )}
+        </p>
       </div>
 
-      <div className="card card--ink stack" style={{ gap: 6 }}>
-        <span className="eyebrow" style={{ color: "var(--gold)" }}>
-          The big problem
-        </span>
-        <p style={{ fontSize: 17, fontWeight: 600 }}>{course.bigProblem}</p>
+      <div className="quote">
+        <span className="eyebrow">The big problem</span>
+        <p className="lead">{course.bigProblem}</p>
       </div>
 
       {activeExamId && (
-        <div className="card card--gold spread">
-          <h3>You have an unfinished exam</h3>
+        <div className="card spread" style={{ paddingBlock: 8 }}>
+          <h3>Unfinished exam</h3>
           <button
             type="button"
             className="button button--quiet"
@@ -379,61 +372,68 @@ function CourseMap({
         </div>
       )}
 
-      {modules.map((m, i) => (
-        <section key={m.id} className="module">
-          <div className="module__title">
-            <span className="module__num">{i + 1}</span>
-            <h2>{m.title}</h2>
-          </div>
-          {m.summary && <p className="small muted">{m.summary}</p>}
-          <ul className="concepts">
-            {m.concepts.map((c) => (
-              <li key={c.id}>
-                <Link to={`/learn/${c.id}`} className="concept">
-                  <span className="concept__title">{c.title}</span>
-                  {c.mastery >= 0.8 ? (
-                    <span className="tag tag--good">Mastered</span>
-                  ) : !c.studied ? (
-                    <span className="tag">New</span>
-                  ) : (
-                    <span className="tag">Learning</span>
-                  )}
-                  <span className="concept__meta">
-                    <Meter
-                      value={c.mastery}
-                      thin
-                      good={c.mastery >= 0.8}
-                      label={`${c.title} mastery`}
-                    />
-                    <span>{c.hitsLabel}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="card rows">
+        {modules.map((m, i) => {
+          const known = m.concepts.filter((c) => c.mastery >= MASTERED).length;
+          return (
+            <details key={m.id} open={m.concepts.some((c) => c.id === nextConcept?.id)}>
+              <summary className="list-row">
+                <span className="module__num">{i + 1}</span>
+                <h3 className="list-row__text">{m.title}</h3>
+                <span className="list-row__side" aria-label={`${known} mastered`}>
+                  {known}/{m.concepts.length}
+                </span>
+                <span className="fold__arrow">
+                  <Icon name="next" size={20} />
+                </span>
+              </summary>
+              {m.summary && <p className="fold__body small muted">{m.summary}</p>}
+              <ul className="rows concepts">
+                {m.concepts.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/learn/${c.id}`} className="list-row">
+                      <MasteryKite value={c.studied ? Math.max(c.mastery, 0.01) : 0} />
+                      <span className="list-row__text">
+                        {c.title}
+                        {c.paperHits > 0 && (
+                          <span className="small muted" style={{ display: "block" }}>
+                            {c.hitsLabel}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
 
       <section className="stack">
-        <h2>Practise like the real exam</h2>
-        {EXAM_OPTIONS.map((o) => (
-          <button
-            key={o.kind}
-            type="button"
-            className="card card--link spread"
-            style={{ textAlign: "left", font: "inherit", color: "inherit" }}
-            onClick={() => startExam(o.kind)}
-            disabled={busy !== null || Boolean(activeExamId)}
-          >
-            <div className="stack" style={{ gap: 2 }}>
-              <h3>{busy === o.kind ? "Writing your questions" : o.label}</h3>
-              <span className="small muted">
-                {EXAM_FORMAT[o.kind].questions} questions, {EXAM_FORMAT[o.kind].minutes} minutes
+        <h2>Mock exams</h2>
+        <div className="card rows">
+          {EXAM_OPTIONS.map((o) => (
+            <button
+              key={o.kind}
+              type="button"
+              className="list-row"
+              onClick={() => startExam(o.kind)}
+              disabled={busy !== null || Boolean(activeExamId)}
+            >
+              <span className="list-row__text">
+                {busy === o.kind ? "Writing your questions" : o.label}
               </span>
-            </div>
-            <span className="tag">{hosted ? `${CREDIT_COST[o.kind]} credits` : "Free"}</span>
-          </button>
-        ))}
+              <span className="list-row__side">
+                {EXAM_FORMAT[o.kind].minutes} min
+                {hosted && `, ${CREDIT_COST[o.kind]} credits`}
+              </span>
+              <span className="fold__arrow">
+                <Icon name="next" size={20} />
+              </span>
+            </button>
+          ))}
+        </div>
         {error && (
           <div className="alert" role="alert">
             {error}
@@ -441,28 +441,28 @@ function CourseMap({
         )}
       </section>
 
-      <section className="stack">
-        <h2>Course tools</h2>
-        <div className="card stack">
-          {shareCode ? (
-            <div className="stack" style={{ gap: 4 }}>
-              <span className="eyebrow">Share code</span>
-              <span className="code">{shareCode}</span>
-              <span className="small muted">
-                Classmates enter this to get their own copy of the map. Your files stay private.
+      <div className="card rows">
+        {shareCode ? (
+          <div className="list-row">
+            <Icon name="share" size={20} />
+            <span className="list-row__text">
+              Share code
+              <span className="small muted" style={{ display: "block" }}>
+                Your files stay private
               </span>
-            </div>
-          ) : (
-            <button type="button" className="button" onClick={share}>
-              <Icon name="share" size={20} /> Share this map with classmates
-            </button>
-          )}
-          <a className="button" href={api.exportUrl(course.id)} download>
-            <Icon name="download" size={20} /> Export everything
-          </a>
-          <DeleteCourse courseId={course.id} />
-        </div>
-      </section>
+            </span>
+            <span className="code">{shareCode}</span>
+          </div>
+        ) : (
+          <button type="button" className="list-row" onClick={share}>
+            <Icon name="share" size={20} /> Share map
+          </button>
+        )}
+        <a className="list-row" href={api.exportUrl(course.id)} download>
+          <Icon name="download" size={20} /> Export
+        </a>
+        <DeleteCourse courseId={course.id} />
+      </div>
 
       <Dock>
         {activeExamId ? (
@@ -471,7 +471,7 @@ function CourseMap({
           </Link>
         ) : nextConcept ? (
           <Link to={`/learn/${nextConcept.id}`} className="button button--primary">
-            Continue: {nextConcept.title}
+            Continue
           </Link>
         ) : (
           <button
@@ -495,17 +495,14 @@ function DeleteCourse({ courseId }: { courseId: string }) {
   const navigate = useNavigate();
   if (!confirm) {
     return (
-      <button type="button" className="button button--quiet" onClick={() => setConfirm(true)}>
-        Delete course
+      <button type="button" className="list-row" onClick={() => setConfirm(true)}>
+        <Icon name="trash" size={20} /> Delete course
       </button>
     );
   }
   return (
-    <div className="stack">
-      <p className="small">
-        This deletes the map, bites and your progress for this course. Export first if you want to
-        keep them.
-      </p>
+    <div className="stack" style={{ padding: 16 }}>
+      <p>Delete the map, bites and your progress? Export first to keep them.</p>
       {error && (
         <div className="alert" role="alert">
           {error}

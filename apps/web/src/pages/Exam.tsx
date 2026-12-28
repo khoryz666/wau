@@ -81,11 +81,11 @@ export function Exam() {
   if (submitting)
     return (
       <main className="screen screen--flow">
-        <Loading label="Marking your answers. Written answers take a few seconds." />
+        <Loading label="Marking your answers" />
       </main>
     );
 
-  const { items, exam: e, courseTitle } = exam.data;
+  const { items, exam: e } = exam.data;
   const item = items[index]!;
   const q = item.question;
   const totalMs = e.durationMin * 60_000;
@@ -107,27 +107,24 @@ export function Exam() {
   return (
     <main className="screen screen--flow">
       <TopBar
-        title={`${courseTitle}, ${e.kind === "quiz" ? "quick quiz" : e.kind}`}
+        title={e.kind === "quiz" ? "Quick quiz" : e.kind === "midterm" ? "Midterm" : "Final"}
         fallback="/courses"
         close
       />
-      <div className="card stack" style={{ gap: 8 }}>
+      <div className="stack" style={{ gap: 8 }}>
         <div className="spread">
-          <span style={{ fontWeight: 700 }} aria-live="off">
-            {mins}:{String(secs).padStart(2, "0")} left
+          <span className="eyebrow">
+            Question {index + 1} of {items.length}
           </span>
-          <span className="small muted">
-            {answered} of {items.length} answered
-          </span>
+          <strong style={{ fontVariantNumeric: "tabular-nums" }} aria-live="off">
+            {mins}:{String(secs).padStart(2, "0")}
+          </strong>
         </div>
         <Meter value={remaining / totalMs} thin label="Time left" />
       </div>
-      <span className="eyebrow">
-        Question {index + 1} of {items.length}
-      </span>
       <h2>{q.prompt}</h2>
       <AnswerInput question={q} value={answers[q.id] ?? ""} onChange={change} />
-      <p className="small muted">Answers save as you go. You can close this and resume later.</p>
+      {index === 0 && <p className="small muted">Saved as you go. Close and resume any time.</p>}
       {error && <div className="alert">{error}</div>}
       <Dock flow>
         <button
@@ -139,7 +136,7 @@ export function Exam() {
             ? answered < items.length
               ? `Submit with ${items.length - answered} blank`
               : "Submit"
-            : "Next question"}
+            : "Next"}
         </button>
         {index > 0 && (
           <button
@@ -147,7 +144,7 @@ export function Exam() {
             className="button button--quiet"
             onClick={() => setIndex(index - 1)}
           >
-            Previous question
+            Previous
           </button>
         )}
       </Dock>

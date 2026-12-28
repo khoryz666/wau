@@ -1,7 +1,7 @@
 /*
  * Wau design system. Tokens come from docs/brand.md.
- * Intent: solid, calm and thumb-friendly. One gold highlight per screen (the primary action or the
- * current item). Touch targets are at least 44px (UX-09). Motion explains, never decorates, and is
+ * Intent: calm, plain and thumb-friendly. Flat surfaces, few boxes, and gold only for the primary
+ * action and thin accent lines. The reel is the only dark block. Touch targets are at least 44px (UX-09). Motion explains, never decorates, and is
  * removed for people who ask for reduced motion.
  */
 
@@ -17,10 +17,12 @@
   --teal-soft: #e2f3f1;
   --coral: #d9573f;
   --coral-soft: #fbe7e2;
+  /* Darker teal and coral for text, which needs 4.5:1 contrast. */
+  --teal-ink: #14605c;
+  --coral-ink: #8d2c1a;
   --mist: #e8e6f0;
   --radius: 18px;
   --radius-sm: 12px;
-  --shadow: 0 1px 2px rgb(21 23 46 / 6%), 0 4px 16px rgb(21 23 46 / 6%);
   --font-head: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --tabbar: 68px;
@@ -57,15 +59,17 @@ h3 {
 }
 h1 {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
 }
 h2 {
   font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 h3 {
   font-size: 16px;
   font-weight: 700;
+  letter-spacing: 0;
 }
 p {
   margin: 0;
@@ -89,7 +93,7 @@ a {
   padding: calc(var(--space) + env(safe-area-inset-top)) var(--space) calc(var(--tabbar) + 160px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   min-height: 100dvh;
 }
 .screen--flow {
@@ -164,10 +168,10 @@ a {
 
 .button {
   appearance: none;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--mist);
   background: var(--card);
   color: var(--ink);
-  font: 700 16px/1 var(--font-body);
+  font: 600 16px/1.2 var(--font-body);
   min-height: 52px;
   padding: 0 20px;
   border-radius: 999px;
@@ -201,7 +205,7 @@ a {
 }
 .button--danger {
   border-color: var(--coral);
-  color: var(--coral);
+  color: var(--coral-ink);
 }
 .button:disabled {
   opacity: 0.5;
@@ -242,7 +246,6 @@ a {
   border: 1px solid var(--mist);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: var(--shadow);
 }
 .card--link {
   text-decoration: none;
@@ -255,18 +258,6 @@ a {
 .card--link:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.card--ink {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
-.card--ink .muted {
-  color: #c9cbe0;
-}
-.card--gold {
-  background: var(--gold-soft);
-  border-color: #f6d9a8;
 }
 .card--good {
   background: var(--teal-soft);
@@ -289,41 +280,120 @@ a {
   color: var(--ink-soft);
   white-space: nowrap;
 }
-.tag--gold {
-  background: var(--gold);
-  color: var(--ink);
-}
 .tag--good {
   background: var(--teal-soft);
-  color: var(--teal);
+  color: var(--teal-ink);
 }
 .tag--bad {
   background: var(--coral-soft);
-  color: var(--coral);
+  color: var(--coral-ink);
 }
 
-/* ---------- chips (segmented choices) ---------- */
+/* ---------- rows: one card, many lines ---------- */
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.list-row {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  font: 500 16px/1.4 var(--font-body);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+a.list-row,
+button.list-row,
+summary.list-row {
+  cursor: pointer;
+}
+a.list-row:hover,
+button.list-row:hover,
+summary.list-row:hover {
+  background: var(--paper);
+}
+.list-row:focus-visible {
+  outline-offset: -3px;
+}
+.list-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rows > * + * {
+  border-top: 1px solid var(--mist);
+}
+.list-row > svg {
+  flex: none;
+}
+.list-row__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.list-row__side {
+  flex: none;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+/* A list row that opens in place. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.list-row .small {
+  font-weight: 400;
+}
+.fold__arrow {
+  display: flex;
+  flex: none;
+  color: var(--ink-muted);
+  transition: transform 160ms ease;
+}
+details[open] > summary .fold__arrow {
+  transform: rotate(90deg);
+}
+.fold__body {
+  padding: 0 16px 16px;
+}
+
+/* ---------- segmented choices ---------- */
 
 .chips {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--mist);
 }
 .chip {
+  flex: 1;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 2px solid var(--mist);
-  background: var(--card);
+  border: 0;
+  background: transparent;
   font: 600 15px/1 var(--font-body);
-  color: var(--ink);
+  color: var(--ink-muted);
   cursor: pointer;
 }
 .chip[aria-pressed="true"],
 .chip[aria-checked="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink-soft);
 }
 
 /* ---------- forms ---------- */
@@ -366,7 +436,7 @@ a {
   border-radius: var(--radius-sm);
   padding: 12px 14px;
   background: var(--coral-soft);
-  color: #8d2c1a;
+  color: var(--coral-ink);
   font-size: 14px;
   font-weight: 500;
 }
@@ -447,61 +517,22 @@ a {
   background: var(--mist);
 }
 .steps__dot--done {
-  background: var(--ink);
+  background: var(--ink-soft);
 }
 
 /* ---------- course map ---------- */
 
-.module {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.module__title {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
 .module__num {
   font-family: var(--font-head);
   font-weight: 800;
-  color: var(--gold);
+  color: var(--ink-soft);
 }
 .concepts {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 14px;
-  border-left: 2px solid var(--mist);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid var(--mist);
+  background: var(--paper);
 }
-.concept {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-  align-items: center;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
+.concepts .list-row:hover {
   background: var(--card);
-  border: 1px solid var(--mist);
-  text-decoration: none;
-  min-height: 56px;
-}
-.concept__title {
-  font-weight: 600;
-}
-.concept__meta {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--ink-muted);
-}
-.concept__meta .meter {
-  flex: 1;
-  max-width: 120px;
 }
 
 /* ---------- tab bar (UX-01) ---------- */
@@ -666,6 +697,14 @@ a {
 }
 
 /* ---------- misc ---------- */
+
+.lead {
+  font: 600 19px/1.45 var(--font-body);
+}
+.quote {
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+}
 
 .big-number {
   font-family: var(--font-head);
