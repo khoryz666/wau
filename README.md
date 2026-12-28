@@ -4,6 +4,9 @@ Wau turns a university course's lecture notes and past papers into a course map,
 lessons and mock exams. It remembers what each student gets wrong and plans the next session
 around it.
 
+> **Status:** This is a hobby project and has not been thoroughly tested. Expect bugs, and check what
+> it teaches against your own notes. Do not rely on it alone for an exam.
+
 It suits conceptual and language courses. Calculation and proof courses are out of scope.
 
 ## Run it
@@ -60,34 +63,10 @@ Run the last command from the repository root. One process serves both the API a
 Payment is not integrated yet. Record a plan with `POST /api/admin/plan` and an `x-admin-token`
 header that matches `WAU_ADMIN_TOKEN`.
 
-## Change it
+## Contribute
 
-```
-apps/api/        HTTP API, SQLite, build jobs, AI adapters
-apps/web/        Web app, and a demo build that runs in the browser
-packages/core/   Learning rules, schemas, prompts, offline generator
-examples/        The sample course
-brand/           Logo files
-docs/            Everything listed below
-```
-
-| Command                          | Does                                    |
-| -------------------------------- | --------------------------------------- |
-| `npm run dev`                    | Runs the API and web app with reload    |
-| `npm test`                       | Runs all tests                          |
-| `npm run typecheck`              | Checks types in every package           |
-| `npm run lint`                   | Runs ESLint                             |
-| `npm run format`                 | Formats with Prettier                   |
-| `npm run build`                  | Builds every package                    |
-| `npm run build:demo -w @wau/web` | Builds the demo in `apps/web/dist-demo` |
-
-- Product rules live in `packages/core` and do no I/O.
-- Routes stay thin. Services check who owns every id they receive.
-- AI output is untrusted. It is checked against a schema before it is stored.
-- Every module opens with a comment that states its intent.
-- Commits follow Conventional Commits, one line each.
-- A new AI provider needs one class that implements `StructuredModel` in `apps/api/src/ai/` and one
-  case in `registry.ts`.
+Contributions are welcome, from bug reports to pull requests. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and conventions.
 
 ## Documents
 
