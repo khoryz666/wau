@@ -16,22 +16,13 @@
     "build": "npm run build -ws",
     "typecheck": "npm run typecheck -ws",
     "test": "npm test -ws",
-    "lint": "eslint .",
+    "lint": "oxlint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.15.1",
+    "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.77.0"
-  },
-  "overrides": {
-    "@testing-library/jest-dom": {
-      "vitest": "^4.1.12"
-    }
+    "typescript": "^7.0.2"
   }
 }
