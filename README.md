@@ -39,9 +39,9 @@ Copy `.env.example` to `.env`. Each kind of job names its model as `provider:mod
 | `anthropic`         | `ANTHROPIC_API_KEY`                                       | Claude models                                 |
 | `openai-compatible` | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` | Any hosted or local chat completions endpoint |
 
-Unset jobs use `anthropic:claude-opus-5-6`. That model is too expensive for routine jobs on a paid
-plan, so check the [cost budgets](docs/business-model.md#cost-budgets) before launch. Students can
-also save their own key on the Profile screen.
+Unset jobs use `anthropic:claude-opus-5-6`. It costs far more than a
+small model, so pick a cheaper one for routine jobs. [Research](docs/research.md#ai-cost) has the
+estimates. Students can also save their own key on the Profile screen.
 
 ## Deploy
 
@@ -70,13 +70,16 @@ Contributions are welcome, from bug reports to pull requests. Start with
 
 ## Documents
 
-| Document                                      | Answers                                 |
-| --------------------------------------------- | --------------------------------------- |
-| [Requirements](docs/requirements.md)          | What must Wau do                        |
-| [Research](docs/research.md)                  | Why does it work this way               |
-| [Business model](docs/business-model.md)      | Who pays, and does each plan break even |
-| [Brand](docs/brand.md)                        | How does it look and sound              |
-| [User flow](docs/diagrams/flow.md)            | How does a student move through it      |
-| [Architecture](docs/diagrams/architecture.md) | How do the parts fit together           |
-| [Database](docs/diagrams/erd.md)              | What is stored                          |
-| [Wireframes](docs/wireframes/README.md)       | What were the first layouts             |
+| Document                                      | Answers                            |
+| --------------------------------------------- | ---------------------------------- |
+| [Requirements](docs/requirements.md)          | What must Wau do                   |
+| [Research](docs/research.md)                  | Why does it work this way          |
+| [Brand](docs/brand.md)                        | How does it look and sound         |
+| [User flow](docs/diagrams/flow.md)            | How does a student move through it |
+| [Architecture](docs/diagrams/architecture.md) | How do the parts fit together      |
+| [Database](docs/diagrams/erd.md)              | What is stored                     |
+| [Wireframes](docs/wireframes/README.md)       | What were the first layouts        |
+
+## Licence
+
+[MIT](LICENSE)

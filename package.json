@@ -1,6 +1,7 @@
 {
   "name": "wau",
   "private": true,
+  "license": "MIT",
   "description": "Wau turns lecture notes and past year papers into a course map, short lessons and mock exams.",
   "type": "module",
   "workspaces": [
