@@ -2,9 +2,10 @@
 
 ## Name
 
-**Wau** (said "wow"). A wau is the traditional Malaysian kite. A kite rises above the ground and sees the whole field at once, which is the product's promise: see the whole course from above, then go in. The sound is the reaction we want when a concept clicks.
+**Wau**, said "wow", is the traditional Malaysian kite. A kite rises and sees the whole field at
+once. Wau does the same for a course.
 
-Before launch, run a trademark search for "Wau" in class 9 and 41 with MyIPO. Fallback names: Wauly, Kitewise.
+Search MyIPO for "Wau" in classes 9 and 41 before launch. The fallback names are Wauly and Kitewise.
 
 ## Promise
 
@@ -12,7 +13,8 @@ Before launch, run a trademark search for "Wau" in class 9 and 41 with MyIPO. Fa
 
 ## Logo
 
-The mark is a kite split into four facets along its spine and crossbar. The whole kite is the course seen from above. The gold facet is the part you are on now. It is flat, geometric and reads clearly at 16 px.
+The mark is a kite in four facets. The whole kite is the course, and the gold facet is the part you
+are on now.
 
 | File                        | Use                       |
 | --------------------------- | ------------------------- |
@@ -21,37 +23,44 @@ The mark is a kite split into four facets along its spine and crossbar. The whol
 | `brand/logo-full.svg`       | Mark with wordmark        |
 | `brand/app-icon.svg`        | App icon and favicon      |
 
-Rules: keep clear space equal to one facet around the mark. Never rotate it, outline it or change the gold facet's position.
+Leave one facet of clear space around the mark. Never rotate it, outline it or move the gold facet.
+
+The app also draws mastery as a kite. Facets fill as a student learns a concept, and the whole kite
+turns teal once it is mastered.
 
 ## Colour
 
-| Token    | Hex       | Use                                             |
-| -------- | --------- | ----------------------------------------------- |
-| Ink      | `#15172E` | Text, primary surfaces                          |
-| Ink Soft | `#3A3F73` | Secondary marks, focus rings                    |
-| Paper    | `#FAF8F3` | Background                                      |
-| Card     | `#FFFFFF` | Raised surfaces                                 |
-| Gold     | `#F0A63A` | The one highlight: current item, primary action |
-| Teal     | `#1F8A84` | Correct, mastered                               |
-| Coral    | `#D9573F` | Wrong, needs work                               |
-| Mist     | `#E8E6F0` | Lines, empty states                             |
+| Token    | Hex       | Use                            |
+| -------- | --------- | ------------------------------ |
+| Ink      | `#15172E` | Text, reels                    |
+| Ink Soft | `#3A3F73` | Progress, selected options     |
+| Paper    | `#FAF8F3` | Background                     |
+| Card     | `#FFFFFF` | Lists and fields               |
+| Gold     | `#F0A63A` | Main action, thin accent lines |
+| Teal     | `#1F8A84` | Right, mastered                |
+| Coral    | `#D9573F` | Wrong, delete                  |
+| Mist     | `#E8E6F0` | Lines and borders              |
 
-Gold is used once per screen. If everything is highlighted, nothing is.
+Each screen has at most one gold button. Text in teal or coral uses the darker `#14605C` and
+`#8D2C1A`, because the main shades are too pale to read.
 
 ## Type
 
-- Headings: **Plus Jakarta Sans** 700 to 800, tight tracking.
-- Body: **Inter** 400 to 600.
-- Sizes on mobile: 28 / 20 / 16 / 14. Line height 1.5 for body.
+Headings use **Plus Jakarta Sans** 700. Body text uses **Inter** 400 to 600. Titles are 28 px,
+headings 20 px, body text 16 px and side notes 13 or 14 px.
+
+## Layout
+
+- Calm and flat, with no shadows on cards. The reel is the only dark block.
+- One card holds a list of rows, not one card per item.
+- Rare options stay folded until tapped.
+- Touch targets are at least 44 px.
+- Motion explains a change and stops for people who ask for less.
 
 ## Voice
 
-- Short sentences. One idea each.
-- Plain words. Say "you got this wrong because", not "incorrect response detected".
-- Curious, not cute. Ask questions that make the student want the answer.
-- Honest about limits. If Wau cannot help with a course, say so on the first screen.
-- No decorative symbols such as centre dots or emoji bullets in the interface.
-
-## Feel
-
-Solid and calm. Big touch targets, generous spacing, one primary action per screen, motion only where it explains something (reels, mastery changing).
+- One word where one word works. A button says what happens next.
+- Never explain a screen that explains itself, and never state the same thing twice.
+- Plain and direct. Say "Left blank", not "No response detected".
+- Honest about limits. Say what Wau cannot do before the student starts.
+- No emoji or decorative symbols.

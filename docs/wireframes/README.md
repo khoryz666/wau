@@ -1,6 +1,7 @@
 # Wireframes
 
-Low-fidelity, mobile first (360 x 720). They fix layout and flow, not visual style. Visual style is in [brand.md](../brand.md).
+These are the first layouts, drawn for a 360 by 720 phone. They record the flow the app was built
+from. The built screens carry less text, and [brand](../brand.md) owns how they look now.
 
 ![All screens](overview.png)
 
@@ -15,10 +16,4 @@ Low-fidelity, mobile first (360 x 720). They fix layout and flow, not visual sty
 | Teach-back      | [07-teach-back.svg](07-teach-back.svg) | FR-40, FR-41                 |
 | Mock exam       | [08-exam.svg](08-exam.svg)             | FR-50 to FR-53, FR-56        |
 | Results and fix | [09-results.svg](09-results.svg)       | FR-54, FR-55                 |
-| Profile         | [10-profile.svg](10-profile.svg)       | FR-82 to FR-84, FR-65, FR-90 |
-
-Layout rules taken from the wireframes:
-
-- One primary button per screen, pinned near the thumb.
-- The bottom bar has three tabs only: Today, Courses, Profile.
-- Every bite step fits one screen with no scrolling at 360 x 720.
+| Profile         | [10-profile.svg](10-profile.svg)       | FR-65, FR-82 to FR-84, FR-90 |
