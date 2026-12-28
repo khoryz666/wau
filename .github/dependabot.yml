@@ -9,11 +9,12 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # One PR a week for every minor and patch bump; CI merges it when green (see ci.yml)
       minor-and-patch:
         update-types: [minor, patch]
-    # Major bumps can break things, so a person starts those
     ignore:
-      - dependency-name: "*"
+      # The types follow the Node version in .nvmrc
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
@@ -21,3 +22,6 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
