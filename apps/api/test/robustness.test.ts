@@ -264,6 +264,21 @@ describe("addresses", () => {
   });
 });
 
+describe("flags", () => {
+  it("takes a flagged question out of reviews", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { modules } = await json(await h.request("GET", `/api/courses/${courseId}`, { cookie }));
+    const id = modules[0].concepts[0].id;
+    await h.request("GET", `/api/concepts/${id}/bite`, { cookie });
+    const review = () => h.request("GET", `/api/concepts/${id}/review`, { cookie });
+    const { question } = await json(await review());
+    await h.request("POST", `/api/questions/${question.id}/flag`, { cookie });
+    expect((await review()).status).toBe(404);
+  });
+});
+
 describe("staying up", () => {
   it("rejects a small document that unpacks to a huge one", async () => {
     const h = harness();

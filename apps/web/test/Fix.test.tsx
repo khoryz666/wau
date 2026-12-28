@@ -35,7 +35,15 @@ describe("Fix all", () => {
     await screen.findByText("Prompt a");
     fireEvent.click(screen.getByRole("radio", { name: /No/ }));
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Next fix" }));
+    const flag = vi
+      .spyOn(api, "flagQuestion")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ ok: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Something wrong?" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Could not send. Try again" }));
+    await screen.findByText(/will not see this question again/);
+    expect(flag).toHaveBeenLastCalledWith("q-a");
+    fireEvent.click(screen.getByRole("button", { name: "Next fix" }));
     await screen.findByText("Prompt b");
     expect(screen.queryByText("The answer is Yes.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check" })).toBeDisabled();

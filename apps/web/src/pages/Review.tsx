@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Dock } from "../components/Chrome";
 import { ErrorNote, Loading } from "../components/Feedback";
-import { AnswerInput, Verdict } from "../components/Answer";
+import { AnswerInput, FlagButton, QUESTION_FLAGGED, Verdict } from "../components/Answer";
 import { api, type AnswerResult } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 
@@ -61,6 +61,9 @@ export function ReviewCard({
       <h2>{question.prompt}</h2>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />
       {result && <Verdict result={result} type={question.type} />}
+      {result && (
+        <FlagButton flag={() => api.flagQuestion(question.id)} thanks={QUESTION_FLAGGED} />
+      )}
       {error && <div className="alert">{error}</div>}
       <Dock flow>
         {!result ? (

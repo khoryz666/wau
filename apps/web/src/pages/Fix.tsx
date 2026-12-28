@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Dock, TopBar } from "../components/Chrome";
 import { ErrorNote, Loading } from "../components/Feedback";
-import { AnswerInput, Verdict } from "../components/Answer";
+import { AnswerInput, FlagButton, QUESTION_FLAGGED, Verdict } from "../components/Answer";
 import { api, type AnswerResult } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLoad } from "../lib/useLoad";
@@ -67,6 +67,9 @@ function FixFlow({ attemptId }: { attemptId: string }) {
       <p>{question.prompt}</p>
       <AnswerInput question={question} value={response} onChange={setResponse} result={result} />
       {result && <Verdict result={result} type={question.type} />}
+      {result && (
+        <FlagButton flag={() => api.flagQuestion(question.id)} thanks={QUESTION_FLAGGED} />
+      )}
       {error && (
         <div className="alert" role="alert">
           {error}

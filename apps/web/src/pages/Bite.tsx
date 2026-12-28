@@ -9,10 +9,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Dock, TopBar } from "../components/Chrome";
-import { ErrorNote, Loading, Toast } from "../components/Feedback";
-import { Icon } from "../components/Icon";
+import { ErrorNote, Loading } from "../components/Feedback";
 import { Reel } from "../components/Reel";
-import { AnswerInput, Verdict } from "../components/Answer";
+import { AnswerInput, FlagButton, Verdict } from "../components/Answer";
 import { api, type AnswerResult } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { useAuth } from "../lib/auth";
@@ -55,7 +54,6 @@ export function BiteFlow({
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
 
   if (bite.loading && !bite.data)
     return (
@@ -92,11 +90,6 @@ export function BiteFlow({
     } finally {
       setChecking(false);
     }
-  }
-
-  async function flag() {
-    await api.flagBite(concept.id).catch(() => undefined);
-    setToast("Thanks. This bite will be rewritten next time.");
   }
 
   return (
@@ -211,14 +204,10 @@ export function BiteFlow({
               ) : (
                 <span />
               )}
-              <button
-                type="button"
-                className="button button--quiet"
-                style={{ width: "auto" }}
-                onClick={flag}
-              >
-                <Icon name="flag" size={18} /> Something wrong?
-              </button>
+              <FlagButton
+                flag={() => api.flagBite(concept.id)}
+                thanks="Thanks. This bite will be rewritten next time."
+              />
             </div>
           )}
           <Dock flow>
@@ -243,7 +232,6 @@ export function BiteFlow({
           </Dock>
         </>
       )}
-      {toast && <Toast message={toast} onDone={() => setToast("")} />}
     </main>
   );
 }

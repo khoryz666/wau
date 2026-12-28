@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CREDIT_COST } from "@wau/core";
 import { Dock, TopBar } from "../components/Chrome";
+import { FlagButton, QUESTION_FLAGGED } from "../components/Answer";
 import { ErrorNote, Loading } from "../components/Feedback";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -75,6 +76,7 @@ export function Results() {
                 <strong>A strong answer:</strong> {i.question.answer}
               </p>
               <p className="muted">{i.attempt?.feedback}</p>
+              <FlagButton flag={() => api.flagQuestion(i.question.id)} thanks={QUESTION_FLAGGED} />
             </div>
           )}
           <div className="row">

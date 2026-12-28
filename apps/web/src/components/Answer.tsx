@@ -5,8 +5,10 @@
  * everywhere. Multiple choice uses large tappable options with letters; other types use a text
  * box sized for the answer expected (one line for cloze, a paragraph otherwise).
  */
+import { useState } from "react";
 import type { PublicQuestion } from "@wau/core";
 import type { AnswerResult } from "../lib/api";
+import { Icon } from "./Icon";
 
 const LETTERS = "ABCDEFGH";
 
@@ -94,3 +96,34 @@ export function Verdict({ result, type }: { result: AnswerResult; type: PublicQu
     </div>
   );
 }
+
+/** "Something wrong?" (FR-38). `flag` tells the server; `thanks` says what happens next. */
+export function FlagButton({ flag, thanks }: { flag: () => Promise<unknown>; thanks: string }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  if (status === "sent")
+    return (
+      <p className="small muted" role="status">
+        {thanks}
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      className="button button--quiet"
+      style={{ width: "auto", alignSelf: "flex-end" }}
+      disabled={status === "sending"}
+      onClick={() => {
+        setStatus("sending");
+        flag().then(
+          () => setStatus("sent"),
+          () => setStatus("failed"),
+        );
+      }}
+    >
+      <Icon name="flag" size={18} />{" "}
+      {status === "failed" ? "Could not send. Try again" : "Something wrong?"}
+    </button>
+  );
+}
+
+export const QUESTION_FLAGGED = "Thanks. You will not see this question again.";
