@@ -1,3 +1,7 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { pipeline, Readable } from "node:stream";
+import { createGzip } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { formatModelRef, parseModelRef } from "../src/ai/models.js";
@@ -97,6 +101,23 @@ describe("OpenAiCompatibleModel", () => {
       vi.fn().mockImplementation(async () => reply('{"wrong":1}')),
     );
     await expect(model.complete(request)).rejects.toThrow(/expected shape/);
+  });
+
+  it("stops reading a compressed reply that never ends", async () => {
+    let sent = 0;
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "content-encoding": "gzip" });
+      const spaces = function* () {
+        for (; sent < 200; sent++) yield Buffer.alloc(1024 * 1024, " ");
+      };
+      pipeline(Readable.from(spaces()), createGzip(), res, () => undefined);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    const model = new OpenAiCompatibleModel(ref, "key", `http://127.0.0.1:${port}`);
+    await expect(model.complete(request)).rejects.toThrow(/far too long/);
+    server.close();
+    expect(sent).toBeLessThan(200);
   });
 
   it("maps a rejected key to a message the student can act on", async () => {
