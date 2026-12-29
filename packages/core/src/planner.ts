@@ -97,11 +97,11 @@ function item(type: SessionItemType, c: PlannerConcept, reason: string): Session
 
 const dueTime = (c: PlannerConcept) => new Date(c.progress!.dueAt!).getTime();
 
-/** Exam weight, boosted when the exam is close so high-weight topics come first in the final weeks. */
+/** Exam weight, boosted in the last weeks before the exam so high-weight topics come first. */
 function urgency(c: PlannerConcept, now: Date): number {
   if (!c.examDate) return c.weight;
-  const days = (new Date(c.examDate).getTime() - now.getTime()) / 86_400_000;
-  const boost = days <= 14 ? 1.5 : days <= 30 ? 1.2 : 1;
+  const days = daysUntil(c.examDate, now);
+  const boost = days < 0 ? 1 : days <= 14 ? 1.5 : days <= 30 ? 1.2 : 1;
   return c.weight * boost;
 }
 

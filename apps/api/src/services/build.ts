@@ -7,7 +7,7 @@
  * deterministic counter in @wau/core, attach each concept's source excerpt, then replace the old
  * map in one transaction so a failed build never leaves half a map behind. On a rebuild, concepts
  * with the same title keep their row, and with it their progress, bites and answers (FR-25). The
- * build is charged only after it succeeds.
+ * build is charged once the AI has returned a map, so a failed AI call is free.
  */
 import { findExcerpt, normalizeCourseMap, weighConcepts, type Job, type User } from "@wau/core";
 import type { Deps } from "../context.js";
@@ -99,6 +99,7 @@ async function runBuild(
         "empty_map",
       );
     }
+    chargeBuild(deps, userId, ai.mode);
 
     update("running", 0.8, "Checking which topics your past papers ask about");
     const allNotes = notes.map((n) => n.text).join("\n\n");
@@ -166,7 +167,6 @@ async function runBuild(
       ).run(courseId);
     })();
 
-    chargeBuild(deps, userId, ai.mode);
     update("done", 1, `Your map has ${draft.modules.length} modules and ${flat.length} concepts`);
   } catch (error) {
     const message =

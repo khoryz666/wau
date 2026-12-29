@@ -39,19 +39,34 @@ describe("auth", () => {
     expect((await json(res)).error.message).toMatch(/8 characters/);
   });
 
-  it("rate limits repeated sign-in attempts", async () => {
+  it("lets a whole class behind one address sign up and sign in", async () => {
     const h = harness();
-    const statuses: number[] = [];
-    for (let i = 0; i < 11; i++) {
-      statuses.push(
-        (
-          await h.request("POST", "/api/auth/signin", {
-            json: { email: "x@y.co", password: "nope" },
-          })
-        ).status,
-      );
+    for (let i = 0; i < 12; i++) {
+      const cookie = await signUp(h, `student${i}@example.com`);
+      expect(cookie).toContain("wau_session=");
+      const res = await h.request("POST", "/api/auth/signin", {
+        json: { email: `student${i}@example.com`, password: "correct horse" },
+      });
+      expect(res.status).toBe(200);
     }
-    expect(statuses.at(-1)).toBe(429);
+    const signUpAgain = () =>
+      h.request("POST", "/api/auth/signup", { json: { email: "x", password: "x" } });
+    for (let i = 12; i < 100; i++) expect((await signUpAgain()).status).toBe(400);
+    expect((await signUpAgain()).status).toBe(429);
+  });
+
+  it("rate limits failed sign-ins, also when sent all at once", async () => {
+    const h = harness();
+    await signUp(h);
+    const signIn = async (password: string) =>
+      (
+        await h.request("POST", "/api/auth/signin", {
+          json: { email: "aina@example.com", password },
+        })
+      ).status;
+    const guesses = await Promise.all(Array.from({ length: 11 }, () => signIn("wrong")));
+    expect(guesses.sort()).toEqual([...Array<number>(10).fill(401), 429]);
+    expect(await signIn("correct horse")).toBe(429);
   });
 
   it("stores a key for any provider encrypted, returning only the last four characters", async () => {

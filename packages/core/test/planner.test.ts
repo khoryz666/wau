@@ -51,6 +51,18 @@ describe("planSession", () => {
     expect(plan[2]!.reason).toBe("In 3 past papers");
   });
 
+  it("boosts new concepts for a close exam, but not for one that is over", () => {
+    const first = (examDate: string) =>
+      planSession(
+        [concept("dated", { examDate }), concept("later", { weight: 0.6, examDate: "2027-06-01" })],
+        2,
+        now,
+      )[0]!.conceptId;
+    expect(first("2027-01-15")).toBe("dated");
+    expect(first("2027-01-10")).toBe("dated"); // Today counts until the day ends.
+    expect(first("2027-01-09")).toBe("later");
+  });
+
   it("respects the session length", () => {
     const plan = planSession(
       [concept("a"), concept("b"), concept("c")].map((c, i) => ({ ...c, order: i })),

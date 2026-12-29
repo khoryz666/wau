@@ -6,6 +6,7 @@
  * message; unexpected errors are logged and hidden behind a generic message.
  */
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { serveStatic } from "@hono/node-server/serve-static";
 import type { Deps } from "./context.js";
 import { HttpError } from "./lib/errors.js";
@@ -37,7 +38,7 @@ export function createApp(deps: Deps) {
   // In production the API also serves the built web app, so one process deploys everything.
   const webDist = deps.config.webDist;
   if (webDist) {
-    app.use("/*", serveStatic({ root: webDist }));
+    app.use("/*", compress(), serveStatic({ root: webDist }));
     app.get("*", serveStatic({ root: webDist, path: "index.html" }));
   }
   return app;

@@ -1,8 +1,9 @@
 /**
  * Credits and course build caps (FR-81, FR-82, NFR-11).
  *
- * Intent: hold the price while the AI works, record it after success. A failed AI call never costs
- * the student anything, and parallel requests cannot all pass on the same last credits. BYOK and
+ * Intent: hold the price while the AI works, record it once the AI has answered. A failed AI call
+ * never costs the student anything, and parallel requests cannot all pass on the same last credits.
+ * Saving comes after the charge, so deleting a course mid-way does not make the AI free. BYOK and
  * offline mode are free. The caps here are what keeps every plan at or above break-even, so they
  * are enforced on the server, never only in the UI.
  */
@@ -56,7 +57,10 @@ export function usageFor(deps: Deps, user: User): Usage {
 /** Credits held by work still running, per user. */
 const held = new Map<string, number>();
 
-/** Run `work` and charge for it if it succeeds. Throws before starting when credits are short. */
+/**
+ * Run the AI call `work` and charge for it if it succeeds. Save the result outside `work`, after the
+ * charge. Throws before starting when credits are short.
+ */
 export async function spend<T>(
   deps: Deps,
   user: User,
