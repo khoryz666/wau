@@ -71,7 +71,10 @@ Run the last command from the repository root. One process serves both the API a
 - **Keep `WAU_SECRET`.** It encrypts students' saved AI keys. Changing it loses them.
 - **Behind a reverse proxy, set `WAU_TRUST_PROXY=true`.** Otherwise all students share one sign-in
   limit.
-- **Back up the SQLite file** at `WAU_DB_PATH`.
+- **Back up with `sqlite3 data/wau.sqlite ".backup wau-backup.sqlite"`**, using your `WAU_DB_PATH`. It
+  is safe while the server runs. A plain copy of the file misses recent changes, which sit in the
+  `-wal` file beside it. To restore, stop the server, delete the `-wal` and `-shm` files and put the
+  backup in place.
 - **Run one server only.** Rate limits and in-progress jobs live in memory.
 
 Payment is not integrated yet. Record a plan with `POST /api/admin/plan` and an `x-admin-token`
