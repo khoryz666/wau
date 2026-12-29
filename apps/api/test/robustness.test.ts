@@ -1,8 +1,12 @@
 // Regression tests for bad input, races and limits: things a normal walk through the app never hits.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
+import { createApp } from "../src/app.js";
 import { loadApiKey, saveApiKey } from "../src/auth/keyVault.js";
 import { migrate } from "../src/db/database.js";
 import { extractFileText } from "../src/lib/extract.js";
@@ -485,6 +489,18 @@ describe("staying up", () => {
     expect((await json(res)).error.message).toMatch(/Split it/);
     expect(longestStall).toBeLessThan(1000);
   }, 60_000);
+
+  it("sends the web app compressed", async () => {
+    const h = harness();
+    const webDist = mkdtempSync(path.join(tmpdir(), "wau-web-"));
+    writeFileSync(path.join(webDist, "app.js"), "let a = 1;\n".repeat(1000));
+    const app = createApp({ ...h.deps, config: { ...h.deps.config, webDist } });
+    const res = await app.request("/app.js", { headers: { "accept-encoding": "gzip" } });
+    const { byteLength } = await res.arrayBuffer();
+    rmSync(webDist, { recursive: true });
+    expect(res.headers.get("content-encoding")).toBe("gzip");
+    expect(byteLength).toBeLessThan(1000);
+  });
 
   it("indexes every foreign key, so deletes do not scan whole tables", () => {
     const { db } = harness().deps;
