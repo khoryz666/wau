@@ -439,7 +439,7 @@ describe("staying up", () => {
     const before = process.resourceUsage().maxRSS;
     expect(await upload(liar)).toBe(422);
     expect(process.resourceUsage().maxRSS - before).toBeLessThan(100 * 1024);
-  });
+  }, 60_000); // Building the 200 MB document alone can take seconds.
 
   it("cleans up a long run of spaces without freezing", async () => {
     const text = `${"Contracts need an offer. ".repeat(20)}\n`;
