@@ -153,7 +153,7 @@ Credit prices and caps are set in `packages/core/src/credits.ts`.
 | NFR-07 | The app runs without any AI key in offline draft mode.                                                                           |
 | NFR-08 | Each job's AI model is set by configuration and can come from any provider.                                                      |
 | NFR-09 | Code is strict TypeScript, linted, formatted and tested. Each module states its intent.                                          |
-| NFR-10 | Sign-in and sign-up allow 10 tries per IP address every 10 minutes.                                                              |
+| NFR-10 | Per IP address, sign-in allows 10 failed tries every 10 minutes and sign-up allows 100 tries an hour.                            |
 | NFR-11 | Hard caps on credits and builds keep every plan at or above break-even.                                                          |
 | NFR-12 | Every AI call logs its model and tokens, so real cost can be checked against the budgets.                                        |
 
