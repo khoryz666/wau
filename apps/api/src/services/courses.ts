@@ -167,6 +167,9 @@ export function deleteCourse(deps: Deps, userId: string, courseId: string): void
 /** Text kept per student across all courses: dozens of full course packs, but not a free disk. */
 const MAX_STORED_CHARS = 20_000_000;
 
+/** Students with a file being read: one at a time each, because reading one takes much memory. */
+const reading = new Set<string>();
+
 export async function addFile(
   deps: Deps,
   userId: string,
@@ -176,7 +179,16 @@ export async function addFile(
   bytes: Uint8Array,
 ): Promise<SourceFile> {
   ownedCourse(deps, userId, courseId);
-  const { text, pageCount } = await extractFileText(filename, bytes);
+  if (reading.has(userId))
+    throw new HttpError(
+      429,
+      "Your last file is still being read. Try again in a minute.",
+      "upload_running",
+    );
+  reading.add(userId);
+  const { text, pageCount } = await extractFileText(filename, bytes).finally(() =>
+    reading.delete(userId),
+  );
   const { stored } = deps.db
     .prepare(
       "SELECT COALESCE(SUM(f.char_count), 0) AS stored FROM source_files f JOIN courses c ON c.id = f.course_id WHERE c.user_id = ?",

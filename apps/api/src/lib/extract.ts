@@ -7,8 +7,8 @@
  */
 import { unzipSync, zipSync } from "fflate";
 import mammoth from "mammoth";
-import { extractText, getDocumentProxy } from "unpdf";
 import { HttpError } from "./errors.js";
+import { readPdf } from "./pdf.js";
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 /** A DOCX is a ZIP: a tiny one can unpack to gigabytes and take the server down. */
@@ -28,9 +28,7 @@ export async function extractFileText(filename: string, bytes: Uint8Array): Prom
   let result: Extracted;
   switch (ext) {
     case "pdf": {
-      const { totalPages, text } = await readable(async () =>
-        extractText(await getDocumentProxy(new Uint8Array(bytes)), { mergePages: true }),
-      );
+      const { totalPages, text } = await readable(() => readPdf(bytes));
       result = { text: tidy(text), pageCount: totalPages };
       break;
     }

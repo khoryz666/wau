@@ -1,4 +1,5 @@
 // Regression tests for bad input, races and limits: things a normal walk through the app never hits.
+import { deflateSync } from "node:zlib";
 import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
@@ -345,6 +346,20 @@ describe("flags", () => {
   });
 });
 
+/** A one-page PDF with the given page content, compressed. */
+function pdf(content: Buffer): Buffer {
+  const stream = deflateSync(content);
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    `<</Length ${stream.length}/Filter/FlateDecode>>stream\n${stream.toString("latin1")}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  const body = objects.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join("");
+  return Buffer.from(`%PDF-1.4\n${body}trailer<</Size 6/Root 1 0 R>>`, "latin1");
+}
+
 describe("staying up", () => {
   it("rejects a small document that unpacks to a huge one", async () => {
     const h = harness();
@@ -373,6 +388,47 @@ describe("staying up", () => {
     expect(await upload(liar)).toBe(422);
     expect(process.resourceUsage().maxRSS - before).toBeLessThan(100 * 1024);
   });
+
+  it("stops reading a small PDF that unpacks to a huge one, without blocking anyone", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
+    const upload = (page: Buffer) =>
+      h.request("POST", `/api/courses/${course.id}/files`, {
+        cookie,
+        form: fileForm("a.pdf", pdf(page), "notes"),
+      });
+    const lines = "(Contracts need an offer and an acceptance.) Tj 0 -14 Td ".repeat(10);
+    const good = await upload(Buffer.from(`BT /F1 12 Tf 10 180 Td ${lines} ET`));
+    expect(good.status).toBe(201);
+    expect((await json(good)).file.pageCount).toBe(1);
+
+    let last = Date.now();
+    let longestStall = 0;
+    const heartbeat = setInterval(() => {
+      longestStall = Math.max(longestStall, Date.now() - last);
+      last = Date.now();
+    }, 20);
+    const bomb = Buffer.alloc(600 * 1024 * 1024, " ");
+    const body = pdf(bomb);
+    last = Date.now();
+    longestStall = 0;
+    const form = fileForm("bomb.pdf", body, "notes");
+    const url = `/api/courses/${course.id}/files`;
+    const reading = h.request("POST", url, { cookie, form });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect((await h.request("POST", url, { cookie, form })).status).toBe(429);
+    const res = await reading;
+    clearInterval(heartbeat);
+    expect(res.status).toBe(413);
+    expect((await json(res)).error.message).toMatch(/Split it/);
+    expect(longestStall).toBeLessThan(1000);
+  }, 60_000);
 
   it("indexes every foreign key, so deletes do not scan whole tables", () => {
     const { db } = harness().deps;
