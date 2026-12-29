@@ -16,6 +16,7 @@ import {
   normalizeQuestion,
   normalizeTeachback,
   PASS_MARK,
+  type AiMode,
   type Bite,
   type Concept,
   type ConceptContext,
@@ -81,12 +82,13 @@ export function insertQuestion(
   conceptId: string,
   q: QuestionDraft,
   origin: "bite" | "exam" | "fix",
+  mode: AiMode,
 ): Question {
   const id = newId();
   deps.db
     .prepare(
-      `INSERT INTO questions (id, course_id, concept_id, type, prompt, options, answer, rubric, explanation, origin, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO questions (id, course_id, concept_id, type, prompt, options, answer, rubric, explanation, origin, hosted, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -99,6 +101,7 @@ export function insertQuestion(
       JSON.stringify(q.rubric),
       q.explanation,
       origin,
+      mode === "hosted" ? 1 : 0,
       deps.now().toISOString(),
     );
   return toQuestion(
@@ -150,6 +153,7 @@ async function writeBite(deps: Deps, user: User, conceptId: string): Promise<Bit
       conceptId,
       { ...draft.check, conceptIndex: 0 },
       "bite",
+      ai.mode,
     );
     deps.db
       .prepare(
@@ -226,6 +230,12 @@ export async function answerQuestion(
   });
 }
 
+function paidWithCredits(deps: Deps, questionId: string): boolean {
+  const row = deps.db.prepare("SELECT hosted FROM questions WHERE id = ?").get(questionId) as
+    { hosted: number } | undefined;
+  return row?.hosted === 1;
+}
+
 export async function gradeOne(
   deps: Deps,
   user: User,
@@ -237,6 +247,10 @@ export async function gradeOne(
 ): Promise<GradeResult> {
   if (canGradeLocally(question) || !response.trim()) return gradeLocally(question, response);
   const ai = deps.aiFor(user.id);
+  // Marking is part of the price of a question. One written with the student's own key, or copied
+  // from a shared map, was never paid for with credits.
+  if (ai.mode === "hosted" && !paidWithCredits(deps, question.id))
+    return gradeLocally(question, response);
   return normalizeGrade(
     await ai.generator.gradeAnswer({
       course: courseContext(deps, user.id, course),
@@ -389,7 +403,7 @@ export async function fixAttempt(deps: Deps, user: User, attemptId: string) {
         const fresh = normalizeQuestion({ ...draft.question, conceptIndex: 0 });
         const saved: Fix = {
           explanation: draft.explanation.trim(),
-          questionId: insertQuestion(deps, course.id, concept.id, fresh, "fix").id,
+          questionId: insertQuestion(deps, course.id, concept.id, fresh, "fix", ai.mode).id,
         };
         deps.db
           .prepare("UPDATE attempts SET fix = ? WHERE id = ?")

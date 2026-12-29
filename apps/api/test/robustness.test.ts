@@ -4,6 +4,7 @@ import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
 import { loadApiKey, saveApiKey } from "../src/auth/keyVault.js";
+import { migrate } from "../src/db/database.js";
 import { extractFileText } from "../src/lib/extract.js";
 import { isPublicAddress, publicFetch } from "../src/lib/publicFetch.js";
 import { waitForJob } from "../src/services/build.js";
@@ -140,7 +141,7 @@ describe("hosted spending limits", () => {
     const { check } = await json(
       await h.request("GET", `/api/concepts/${modules[0].concepts[0].id}/bite`, { cookie }),
     );
-    h.deps.db.prepare("UPDATE questions SET type = 'short', options = '[]'").run();
+    h.deps.db.prepare("UPDATE questions SET type = 'short', options = '[]', hosted = 1").run();
     let calls = 0;
     h.ai.mode = "hosted";
     h.ai.generator = Object.assign(new OfflineGenerator(), {
@@ -154,6 +155,52 @@ describe("hosted spending limits", () => {
       expect(res.status).toBe(200);
     }
     expect(calls).toBe(1);
+  });
+
+  it("marks an exam written with the student's own key locally once the key is gone", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    let calls = 0;
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      gradeAnswer: async () => ({ score: ++calls && 1, feedback: "Good.", misconception: null }),
+    });
+    const marksFor = async (writtenWith: "byok" | "hosted") => {
+      h.ai.mode = writtenWith;
+      const { exam, items } = await json(
+        await h.request("POST", `/api/courses/${courseId}/exams`, {
+          cookie,
+          json: { kind: "quiz" },
+        }),
+      );
+      h.ai.mode = "hosted";
+      const answers = Object.fromEntries(items.map((i: any) => [i.question.id, "my own words"]));
+      calls = 0;
+      const url = `/api/exams/${exam.id}/submit`;
+      expect((await h.request("POST", url, { cookie, json: { answers } })).status).toBe(200);
+      return calls;
+    };
+    expect(await marksFor("byok")).toBe(0);
+    expect(await marksFor("hosted")).toBe(2);
+  });
+
+  it("keeps AI marking for questions paid for before the upgrade", () => {
+    const { db } = harness().deps;
+    db.exec("ALTER TABLE questions DROP COLUMN hosted; PRAGMA user_version = 4;");
+    for (const id of ["paid", "never"])
+      db.exec(`
+        INSERT INTO users VALUES ('${id}', '${id}', 'x', 'x', 'free', NULL, 'now');
+        INSERT INTO courses (id, user_id, title, kind, created_at) VALUES ('${id}', '${id}', 't', 'conceptual', 'now');
+        INSERT INTO modules VALUES ('${id}', '${id}', 0, 't', 's');
+        INSERT INTO concepts VALUES ('${id}', '${id}', '${id}', 0, 't', 'w', 'h', 's', 'e', '[]', 0, 0.5);
+        INSERT INTO questions VALUES ('${id}', '${id}', '${id}', 'short', 'p', '[]', 'a', '[]', 'e', 'exam', 0, 'now');
+      `);
+    db.exec("INSERT INTO usage_ledger VALUES ('l', 'paid', 'credits', 3, 'quiz', 'now')");
+    migrate(db);
+    expect(db.prepare("SELECT id, hosted FROM questions ORDER BY id").all()).toEqual([
+      { id: "never", hosted: 0 },
+      { id: "paid", hosted: 1 },
+    ]);
   });
 
   it("counts a running build against the cap", async () => {

@@ -112,7 +112,14 @@ async function writeExam(deps: Deps, user: User, courseId: string, kind: ExamKin
       );
     drafts.slice(0, format.questions).forEach((d, i) => {
       const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
-      const q = insertQuestion(deps, courseId, target.concept.id, normalizeQuestion(d), "exam");
+      const q = insertQuestion(
+        deps,
+        courseId,
+        target.concept.id,
+        normalizeQuestion(d),
+        "exam",
+        ai.mode,
+      );
       deps.db
         .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
         .run(examId, q.id, i);

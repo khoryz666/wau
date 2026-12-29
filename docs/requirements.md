@@ -94,7 +94,7 @@ Priority is **M** for must, **S** for should and **C** for could.
 | FR-50 | Quick quiz has 5 questions in 5 minutes, midterm 15 in 30 and final 25 in 60. Offline mode gives fewer when the notes run out. | M   |
 | FR-51 | Questions follow the past papers' style and favour high-weight and weak concepts.                                              | M   |
 | FR-52 | All courses use multiple choice and short answers. Language courses add fill-in-the-blank and translation.                     | M   |
-| FR-53 | Multiple choice and fill-in-the-blank are marked locally. The AI marks the rest against a rubric.                              | M   |
+| FR-53 | Multiple choice and fill-in-the-blank are marked locally. AI marks the rest by rubric, hosted AI only if credits paid for it.  | M   |
 | FR-54 | Results show the score, then each wrong answer with its reason.                                                                | M   |
 | FR-55 | Fix explains one mistake and asks a new question on the same concept. Fix all runs through every mistake.                      | M   |
 | FR-56 | A timer shows the time left and submits the exam at zero.                                                                      | S   |
