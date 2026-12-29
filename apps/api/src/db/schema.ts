@@ -244,4 +244,12 @@ export const MIGRATIONS: string[] = [
   -- v4: the fix written for a wrong answer, as JSON { explanation, questionId }.
   ALTER TABLE attempts ADD COLUMN fix TEXT;
   `,
+  `
+  -- v5: 1 when hosted credits paid for a question, which includes having the hosted AI mark it.
+  -- Older questions count as paid if their owner ever spent credits, so nobody loses marking.
+  ALTER TABLE questions ADD COLUMN hosted INTEGER NOT NULL DEFAULT 0;
+  UPDATE questions SET hosted = 1 WHERE course_id IN (
+    SELECT c.id FROM courses c JOIN usage_ledger l ON l.user_id = c.user_id WHERE l.kind = 'credits'
+  );
+  `,
 ];

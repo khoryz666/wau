@@ -27,4 +27,10 @@ export class RateLimiter {
     entry.count++;
     return entry.count <= this.limit;
   }
+
+  /** Take back one allowed call, for limits that count only failures. */
+  forgive(key: string): void {
+    const entry = this.hits.get(key);
+    if (entry && entry.count > 0) entry.count--;
+  }
 }

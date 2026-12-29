@@ -84,38 +84,47 @@ async function writeExam(deps: Deps, user: User, courseId: string, kind: ExamKin
     .join("\n\n")
     .slice(0, STYLE_SAMPLE_CHARS);
   const examId = newId();
-  await spend(deps, user, kind, ai.mode, async () => {
-    const drafts = await ai.generator.writeQuestions({
+  const drafts = await spend(deps, user, kind, ai.mode, async () => {
+    const written = await ai.generator.writeQuestions({
       course: courseContext(deps, user.id, course),
       concepts: ranked.map((r) => conceptContext(r.concept, r.excerpt)),
       count: format.questions,
       types: typesFor(course.kind, kind),
       styleSample,
     });
-    if (drafts.length === 0)
+    if (written.length === 0)
       throw new HttpError(502, "No questions came back. Please try again.", "no_questions");
-    deps.db.transaction(() => {
-      deps.db
-        .prepare(
-          "INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)",
-        )
-        .run(
-          examId,
-          courseId,
-          kind,
-          format.minutes,
-          deps.now().toISOString(),
-          Math.min(drafts.length, format.questions),
-        );
-      drafts.slice(0, format.questions).forEach((d, i) => {
-        const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
-        const q = insertQuestion(deps, courseId, target.concept.id, normalizeQuestion(d), "exam");
-        deps.db
-          .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
-          .run(examId, q.id, i);
-      });
-    })();
+    return written;
   });
+  deps.db.transaction(() => {
+    ownedCourse(deps, user.id, courseId); // It may have been deleted while the AI was writing.
+    deps.db
+      .prepare(
+        "INSERT INTO exams (id, course_id, kind, status, duration_min, started_at, max_score) VALUES (?, ?, ?, 'in_progress', ?, ?, ?)",
+      )
+      .run(
+        examId,
+        courseId,
+        kind,
+        format.minutes,
+        deps.now().toISOString(),
+        Math.min(drafts.length, format.questions),
+      );
+    drafts.slice(0, format.questions).forEach((d, i) => {
+      const target = ranked[Math.min(Math.max(0, d.conceptIndex), ranked.length - 1)]!;
+      const q = insertQuestion(
+        deps,
+        courseId,
+        target.concept.id,
+        normalizeQuestion(d),
+        "exam",
+        ai.mode,
+      );
+      deps.db
+        .prepare("INSERT INTO exam_items (exam_id, question_id, position) VALUES (?, ?, ?)")
+        .run(examId, q.id, i);
+    });
+  })();
   return getExam(deps, user.id, examId);
 }
 

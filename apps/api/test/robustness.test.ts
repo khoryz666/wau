@@ -1,8 +1,15 @@
 // Regression tests for bad input, races and limits: things a normal walk through the app never hits.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { deflateSync } from "node:zlib";
 import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
+import { createApp } from "../src/app.js";
 import { loadApiKey, saveApiKey } from "../src/auth/keyVault.js";
+import { migrate } from "../src/db/database.js";
+import { extractFileText } from "../src/lib/extract.js";
 import { isPublicAddress, publicFetch } from "../src/lib/publicFetch.js";
 import { waitForJob } from "../src/services/build.js";
 import { courseWithMap, fileForm, harness, json, notes, signUp, type Harness } from "./helpers.js";
@@ -138,7 +145,7 @@ describe("hosted spending limits", () => {
     const { check } = await json(
       await h.request("GET", `/api/concepts/${modules[0].concepts[0].id}/bite`, { cookie }),
     );
-    h.deps.db.prepare("UPDATE questions SET type = 'short', options = '[]'").run();
+    h.deps.db.prepare("UPDATE questions SET type = 'short', options = '[]', hosted = 1").run();
     let calls = 0;
     h.ai.mode = "hosted";
     h.ai.generator = Object.assign(new OfflineGenerator(), {
@@ -152,6 +159,52 @@ describe("hosted spending limits", () => {
       expect(res.status).toBe(200);
     }
     expect(calls).toBe(1);
+  });
+
+  it("marks an exam written with the student's own key locally once the key is gone", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    let calls = 0;
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      gradeAnswer: async () => ({ score: ++calls && 1, feedback: "Good.", misconception: null }),
+    });
+    const marksFor = async (writtenWith: "byok" | "hosted") => {
+      h.ai.mode = writtenWith;
+      const { exam, items } = await json(
+        await h.request("POST", `/api/courses/${courseId}/exams`, {
+          cookie,
+          json: { kind: "quiz" },
+        }),
+      );
+      h.ai.mode = "hosted";
+      const answers = Object.fromEntries(items.map((i: any) => [i.question.id, "my own words"]));
+      calls = 0;
+      const url = `/api/exams/${exam.id}/submit`;
+      expect((await h.request("POST", url, { cookie, json: { answers } })).status).toBe(200);
+      return calls;
+    };
+    expect(await marksFor("byok")).toBe(0);
+    expect(await marksFor("hosted")).toBe(2);
+  });
+
+  it("keeps AI marking for questions paid for before the upgrade", () => {
+    const { db } = harness().deps;
+    db.exec("ALTER TABLE questions DROP COLUMN hosted; PRAGMA user_version = 4;");
+    for (const id of ["paid", "never"])
+      db.exec(`
+        INSERT INTO users VALUES ('${id}', '${id}', 'x', 'x', 'free', NULL, 'now');
+        INSERT INTO courses (id, user_id, title, kind, created_at) VALUES ('${id}', '${id}', 't', 'conceptual', 'now');
+        INSERT INTO modules VALUES ('${id}', '${id}', 0, 't', 's');
+        INSERT INTO concepts VALUES ('${id}', '${id}', '${id}', 0, 't', 'w', 'h', 's', 'e', '[]', 0, 0.5);
+        INSERT INTO questions VALUES ('${id}', '${id}', '${id}', 'short', 'p', '[]', 'a', '[]', 'e', 'exam', 0, 'now');
+      `);
+    db.exec("INSERT INTO usage_ledger VALUES ('l', 'paid', 'credits', 3, 'quiz', 'now')");
+    migrate(db);
+    expect(db.prepare("SELECT id, hosted FROM questions ORDER BY id").all()).toEqual([
+      { id: "never", hosted: 0 },
+      { id: "paid", hosted: 1 },
+    ]);
   });
 
   it("counts a running build against the cap", async () => {
@@ -171,6 +224,54 @@ describe("hosted spending limits", () => {
     }
     const res = await Promise.all(builds.map((url) => h.request("POST", url, { cookie })));
     expect(res.map((r) => r.status).sort()).toEqual([202, 402]);
+  });
+
+  it("charges for AI work whose course is deleted meanwhile, and keeps a building course", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { modules } = await json(await h.request("GET", `/api/courses/${courseId}`, { cookie }));
+    h.ai.mode = "hosted";
+    const usage = async () => (await json(await h.request("GET", "/api/me", { cookie }))).usage;
+    const remove = () => h.request("DELETE", `/api/courses/${courseId}`, { cookie });
+
+    const build = () => h.request("POST", `/api/courses/${courseId}/build`, { cookie });
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      buildCourseMap: () => Promise.reject(new Error("AI down")),
+    });
+    await waitForJob((await json(await build())).job.id);
+    expect((await usage()).builds.used).toBe(0);
+
+    let answer = () => {};
+    let gate = new Promise<void>((resolve) => (answer = resolve));
+    const real = new OfflineGenerator();
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      buildCourseMap: (input: any) => gate.then(() => real.buildCourseMap(input)),
+      writeQuestions: (input: any) => gate.then(() => real.writeQuestions(input)),
+      writeBite: (input: any) => gate.then(() => real.writeBite(input)),
+    });
+    // Charged once the AI has answered, even when saving the map fails.
+    h.deps.db.exec(
+      "CREATE TRIGGER broken BEFORE INSERT ON modules BEGIN SELECT RAISE(ABORT, 'x'); END",
+    );
+    const { job } = await json(await build());
+    expect((await remove()).status).toBe(409);
+    answer();
+    await waitForJob(job.id);
+    expect((await usage()).builds.used).toBe(1);
+
+    // The AI answers only after the course is gone.
+    gate = new Promise<void>((resolve) => (answer = resolve));
+    const exam = h.request("POST", `/api/courses/${courseId}/exams`, {
+      cookie,
+      json: { kind: "quiz" },
+    });
+    const bite = h.request("GET", `/api/concepts/${modules[0].concepts[0].id}/bite`, { cookie });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await remove()).status).toBe(200);
+    answer();
+    expect([(await exam).status, (await bite).status]).toEqual([404, 404]);
+    expect((await usage()).credits.spent).toBe(4);
   });
 });
 
@@ -297,6 +398,20 @@ describe("flags", () => {
   });
 });
 
+/** A one-page PDF with the given page content, compressed. */
+function pdf(content: Buffer): Buffer {
+  const stream = deflateSync(content);
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    `<</Length ${stream.length}/Filter/FlateDecode>>stream\n${stream.toString("latin1")}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  const body = objects.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join("");
+  return Buffer.from(`%PDF-1.4\n${body}trailer<</Size 6/Root 1 0 R>>`, "latin1");
+}
+
 describe("staying up", () => {
   it("rejects a small document that unpacks to a huge one", async () => {
     const h = harness();
@@ -324,6 +439,67 @@ describe("staying up", () => {
     const before = process.resourceUsage().maxRSS;
     expect(await upload(liar)).toBe(422);
     expect(process.resourceUsage().maxRSS - before).toBeLessThan(100 * 1024);
+  }, 60_000); // Building the 200 MB document alone can take seconds.
+
+  it("cleans up a long run of spaces without freezing", async () => {
+    const text = `${"Contracts need an offer. ".repeat(20)}\n`;
+    const start = Date.now();
+    const file = await extractFileText("a.txt", Buffer.from(`${text}${" ".repeat(60_000)}x`));
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(file.text.startsWith(`${text.trimEnd()}\n`)).toBe(true);
+  });
+
+  it("stops reading a small PDF that unpacks to a huge one, without blocking anyone", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const { course } = await json(
+      await h.request("POST", "/api/courses", {
+        cookie,
+        json: { title: "Law", kind: "conceptual" },
+      }),
+    );
+    const upload = (page: Buffer) =>
+      h.request("POST", `/api/courses/${course.id}/files`, {
+        cookie,
+        form: fileForm("a.pdf", pdf(page), "notes"),
+      });
+    const lines = "(Contracts need an offer and an acceptance.) Tj 0 -14 Td ".repeat(10);
+    const good = await upload(Buffer.from(`BT /F1 12 Tf 10 180 Td ${lines} ET`));
+    expect(good.status).toBe(201);
+    expect((await json(good)).file.pageCount).toBe(1);
+
+    let last = Date.now();
+    let longestStall = 0;
+    const heartbeat = setInterval(() => {
+      longestStall = Math.max(longestStall, Date.now() - last);
+      last = Date.now();
+    }, 20);
+    const bomb = Buffer.alloc(600 * 1024 * 1024, " ");
+    const body = pdf(bomb);
+    last = Date.now();
+    longestStall = 0;
+    const form = fileForm("bomb.pdf", body, "notes");
+    const url = `/api/courses/${course.id}/files`;
+    const reading = h.request("POST", url, { cookie, form });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect((await h.request("POST", url, { cookie, form })).status).toBe(429);
+    const res = await reading;
+    clearInterval(heartbeat);
+    expect(res.status).toBe(413);
+    expect((await json(res)).error.message).toMatch(/Split it/);
+    expect(longestStall).toBeLessThan(1000);
+  }, 60_000);
+
+  it("sends the web app compressed", async () => {
+    const h = harness();
+    const webDist = mkdtempSync(path.join(tmpdir(), "wau-web-"));
+    writeFileSync(path.join(webDist, "app.js"), "let a = 1;\n".repeat(1000));
+    const app = createApp({ ...h.deps, config: { ...h.deps.config, webDist } });
+    const res = await app.request("/app.js", { headers: { "accept-encoding": "gzip" } });
+    const { byteLength } = await res.arrayBuffer();
+    rmSync(webDist, { recursive: true });
+    expect(res.headers.get("content-encoding")).toBe("gzip");
+    expect(byteLength).toBeLessThan(1000);
   });
 
   it("indexes every foreign key, so deletes do not scan whole tables", () => {

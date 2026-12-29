@@ -16,6 +16,8 @@ type Fetch = typeof fetch;
 
 /** A course map can take minutes; anything longer means the server has hung. */
 const TIMEOUT_MS = 10 * 60_000;
+/** Far above any real answer, after decompression. A student's own server could send without end. */
+const MAX_REPLY_BYTES = 5 * 1024 * 1024;
 
 interface ChatResponse {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
@@ -92,7 +94,7 @@ export class OpenAiCompatibleModel implements StructuredModel {
       if (!res.ok)
         throw new HttpError(502, "The AI service had a problem. Try again shortly.", "ai_error");
 
-      const data = (await res.json().catch(() => null)) as ChatResponse | null;
+      const data = await readReply(res);
       const text = data?.choices?.[0]?.message?.content ?? "";
       const parsed = req.schema.safeParse(parseJson(text));
       if (parsed.success) {
@@ -110,6 +112,24 @@ export class OpenAiCompatibleModel implements StructuredModel {
       "The AI answer did not have the expected shape. Please try again.",
       "invalid_output",
     );
+  }
+}
+
+/** The reply, or null when it breaks off or is not JSON. Stops reading at MAX_REPLY_BYTES. */
+async function readReply(res: Response): Promise<ChatResponse | null> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for await (const chunk of res.body ?? []) {
+      size += chunk.byteLength;
+      if (size > MAX_REPLY_BYTES)
+        throw new HttpError(502, "The AI answer was far too long. Please try again.", "too_long");
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as ChatResponse;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    return null;
   }
 }
 

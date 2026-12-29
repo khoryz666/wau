@@ -86,7 +86,10 @@ async function body<S extends z.ZodType>(c: Context, schema: S): Promise<z.infer
 
 export function apiRoutes(deps: Deps) {
   const api = new Hono<Env>();
-  const authLimiter = new RateLimiter(10, 10 * 60_000);
+  // A whole class can share one campus address, so only failed sign-ins count and sign-up allows a
+  // full lecture hall.
+  const signInLimiter = new RateLimiter(10, 10 * 60_000);
+  const signUpLimiter = new RateLimiter(100, 60 * 60_000);
 
   const startSession = (c: Context, userId: string) => {
     const token = createSession(deps.db, userId, deps.now());
@@ -99,19 +102,17 @@ export function apiRoutes(deps: Deps) {
     });
   };
 
-  const limit = (c: Context) => {
+  /** Count one try for the caller's address, which is returned. Throws once there are too many. */
+  const limit = (c: Context, limiter: RateLimiter, wait: string): string => {
     // Anyone can send X-Forwarded-For, so it counts only behind our own proxy, which appends the
     // real address last. `c.env` holds the Node request; it is missing when tests call the app.
-    const ip = deps.config.trustProxy
-      ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim()
-      : (c.env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress;
-    if (!authLimiter.allow(ip ?? "local", deps.now().getTime())) {
-      throw new HttpError(
-        429,
-        "Too many attempts. Wait ten minutes and try again.",
-        "rate_limited",
-      );
-    }
+    const ip =
+      (deps.config.trustProxy
+        ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim()
+        : (c.env as Partial<HttpBindings> | undefined)?.incoming?.socket.remoteAddress) ?? "local";
+    if (!limiter.allow(ip, deps.now().getTime()))
+      throw new HttpError(429, `Too many attempts. Wait ${wait} and try again.`, "rate_limited");
+    return ip;
   };
 
   const tooLarge = () => {
@@ -128,15 +129,17 @@ export function apiRoutes(deps: Deps) {
 
   // ---------- public ----------
   api.post("/auth/signup", async (c) => {
-    limit(c);
+    limit(c, signUpLimiter, "an hour");
     const user = await signUp(deps, await body(c, SignUpInput));
     startSession(c, user.id);
     return c.json({ user }, 201);
   });
 
   api.post("/auth/signin", async (c) => {
-    limit(c);
+    // Counted before the password check, so parallel guesses cannot slip through.
+    const ip = limit(c, signInLimiter, "ten minutes");
     const user = await signIn(deps, await body(c, SignInInput));
+    signInLimiter.forgive(ip);
     startSession(c, user.id);
     return c.json({ user });
   });
