@@ -172,6 +172,54 @@ describe("hosted spending limits", () => {
     const res = await Promise.all(builds.map((url) => h.request("POST", url, { cookie })));
     expect(res.map((r) => r.status).sort()).toEqual([202, 402]);
   });
+
+  it("charges for AI work whose course is deleted meanwhile, and keeps a building course", async () => {
+    const h = harness();
+    const cookie = await signUp(h);
+    const courseId = await courseWithMap(h, cookie);
+    const { modules } = await json(await h.request("GET", `/api/courses/${courseId}`, { cookie }));
+    h.ai.mode = "hosted";
+    const usage = async () => (await json(await h.request("GET", "/api/me", { cookie }))).usage;
+    const remove = () => h.request("DELETE", `/api/courses/${courseId}`, { cookie });
+
+    const build = () => h.request("POST", `/api/courses/${courseId}/build`, { cookie });
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      buildCourseMap: () => Promise.reject(new Error("AI down")),
+    });
+    await waitForJob((await json(await build())).job.id);
+    expect((await usage()).builds.used).toBe(0);
+
+    let answer = () => {};
+    let gate = new Promise<void>((resolve) => (answer = resolve));
+    const real = new OfflineGenerator();
+    h.ai.generator = Object.assign(new OfflineGenerator(), {
+      buildCourseMap: (input: any) => gate.then(() => real.buildCourseMap(input)),
+      writeQuestions: (input: any) => gate.then(() => real.writeQuestions(input)),
+      writeBite: (input: any) => gate.then(() => real.writeBite(input)),
+    });
+    // Charged once the AI has answered, even when saving the map fails.
+    h.deps.db.exec(
+      "CREATE TRIGGER broken BEFORE INSERT ON modules BEGIN SELECT RAISE(ABORT, 'x'); END",
+    );
+    const { job } = await json(await build());
+    expect((await remove()).status).toBe(409);
+    answer();
+    await waitForJob(job.id);
+    expect((await usage()).builds.used).toBe(1);
+
+    // The AI answers only after the course is gone.
+    gate = new Promise<void>((resolve) => (answer = resolve));
+    const exam = h.request("POST", `/api/courses/${courseId}/exams`, {
+      cookie,
+      json: { kind: "quiz" },
+    });
+    const bite = h.request("GET", `/api/concepts/${modules[0].concepts[0].id}/bite`, { cookie });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await remove()).status).toBe(200);
+    answer();
+    expect([(await exam).status, (await bite).status]).toEqual([404, 404]);
+    expect((await usage()).credits.spent).toBe(4);
+  });
 });
 
 describe("export", () => {

@@ -151,6 +151,16 @@ export function courseDetail(deps: Deps, userId: string, courseId: string): Cour
 
 export function deleteCourse(deps: Deps, userId: string, courseId: string): void {
   ownedCourse(deps, userId, courseId);
+  // Deleting the course deletes its job, and running jobs count against the build cap (NFR-11).
+  const building = deps.db
+    .prepare("SELECT 1 FROM jobs WHERE course_id = ? AND status IN ('queued','running')")
+    .get(courseId);
+  if (building)
+    throw new HttpError(
+      409,
+      "The course map is still being built. Delete the course once it is done.",
+      "build_running",
+    );
   deps.db.prepare("DELETE FROM courses WHERE id = ?").run(courseId);
 }
 

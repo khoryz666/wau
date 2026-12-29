@@ -128,44 +128,44 @@ export async function getOrCreateBite(deps: Deps, user: User, conceptId: string)
 async function writeBite(deps: Deps, user: User, conceptId: string): Promise<Bite> {
   const { concept, course, excerpt } = ownedConcept(deps, user.id, conceptId);
   const ai = deps.aiFor(user.id);
-  return spend(deps, user, "bite", ai.mode, async () => {
-    const neighbours = (
-      deps.db
-        .prepare("SELECT title FROM concepts WHERE course_id = ? AND id != ? ORDER BY position")
-        .all(course.id, conceptId) as { title: string }[]
-    ).map((r) => r.title);
-    const draft = normalizeBite(
+  const neighbours = (
+    deps.db
+      .prepare("SELECT title FROM concepts WHERE course_id = ? AND id != ? ORDER BY position")
+      .all(course.id, conceptId) as { title: string }[]
+  ).map((r) => r.title);
+  const draft = await spend(deps, user, "bite", ai.mode, async () =>
+    normalizeBite(
       await ai.generator.writeBite({
         course: courseContext(deps, user.id, course),
         concept: conceptContext(concept, excerpt),
         neighbours,
       }),
+    ),
+  );
+  deps.db.transaction(() => {
+    ownedConcept(deps, user.id, conceptId); // It may have been deleted while the AI was writing.
+    const check = insertQuestion(
+      deps,
+      course.id,
+      conceptId,
+      { ...draft.check, conceptIndex: 0 },
+      "bite",
     );
-    deps.db.transaction(() => {
-      ownedConcept(deps, user.id, conceptId); // It may have been deleted while the AI was writing.
-      const check = insertQuestion(
-        deps,
-        course.id,
+    deps.db
+      .prepare(
+        "INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        newId(),
         conceptId,
-        { ...draft.check, conceptIndex: 0 },
-        "bite",
+        JSON.stringify(draft.reel),
+        draft.text,
+        JSON.stringify(draft.keyTerms),
+        check.id,
+        deps.now().toISOString(),
       );
-      deps.db
-        .prepare(
-          "INSERT INTO bites (id, concept_id, reel, text, key_terms, check_question_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        )
-        .run(
-          newId(),
-          conceptId,
-          JSON.stringify(draft.reel),
-          draft.text,
-          JSON.stringify(draft.keyTerms),
-          check.id,
-          deps.now().toISOString(),
-        );
-    })();
-    return findBite(deps, conceptId)!;
-  });
+  })();
+  return findBite(deps, conceptId)!;
 }
 
 function findBite(deps: Deps, conceptId: string): Bite | null {
