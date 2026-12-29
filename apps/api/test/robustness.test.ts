@@ -4,6 +4,7 @@ import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OfflineGenerator } from "@wau/core";
 import { loadApiKey, saveApiKey } from "../src/auth/keyVault.js";
+import { extractFileText } from "../src/lib/extract.js";
 import { isPublicAddress, publicFetch } from "../src/lib/publicFetch.js";
 import { waitForJob } from "../src/services/build.js";
 import { courseWithMap, fileForm, harness, json, notes, signUp, type Harness } from "./helpers.js";
@@ -387,6 +388,14 @@ describe("staying up", () => {
     const before = process.resourceUsage().maxRSS;
     expect(await upload(liar)).toBe(422);
     expect(process.resourceUsage().maxRSS - before).toBeLessThan(100 * 1024);
+  });
+
+  it("cleans up a long run of spaces without freezing", async () => {
+    const text = `${"Contracts need an offer. ".repeat(20)}\n`;
+    const start = Date.now();
+    const file = await extractFileText("a.txt", Buffer.from(`${text}${" ".repeat(60_000)}x`));
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(file.text.startsWith(`${text.trimEnd()}\n`)).toBe(true);
   });
 
   it("stops reading a small PDF that unpacks to a huge one, without blocking anyone", async () => {
