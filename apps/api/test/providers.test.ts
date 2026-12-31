@@ -38,28 +38,32 @@ describe("model references", () => {
       provider: "openai-compatible",
       model: "vendor/model:7b",
     });
-    expect(formatModelRef(parseModelRef("anthropic:claude-opus-5-6"))).toBe(
-      "anthropic:claude-opus-5-6",
+    expect(formatModelRef(parseModelRef("openai-compatible:fast-model"))).toBe(
+      "openai-compatible:fast-model",
     );
     expect(() => parseModelRef("mystery:model")).toThrow(/provider:model/);
     expect(() => parseModelRef("no-colon")).toThrow();
   });
 
-  it("turns hosted AI on only when every job's provider has a key", () => {
+  it("turns hosted AI on only when every job has a model and its provider has a key", () => {
     expect(hostedAvailable(loadConfig({}))).toBe(false);
-    expect(hostedAvailable(loadConfig({ ANTHROPIC_API_KEY: "k" }))).toBe(true);
-    const mixed = loadConfig({ ANTHROPIC_API_KEY: "k", WAU_AI_GRADE: "openai-compatible:small" });
-    expect(hostedAvailable(mixed)).toBe(false);
+    const creds = {
+      OPENAI_COMPATIBLE_API_KEY: "o",
+      OPENAI_COMPATIBLE_BASE_URL: "https://x.test/v1",
+    };
+    expect(hostedAvailable(loadConfig(creds))).toBe(false);
+    const partial = loadConfig({ ...creds, WAU_AI_GRADE: "openai-compatible:small" });
+    expect(hostedAvailable(partial)).toBe(false);
     expect(
-      hostedAvailable({
-        ...mixed,
-        ...loadConfig({
-          ANTHROPIC_API_KEY: "k",
+      hostedAvailable(
+        loadConfig({
+          ...creds,
+          WAU_AI_MAP: "openai-compatible:big",
+          WAU_AI_BITES: "openai-compatible:small",
+          WAU_AI_QUIZ: "openai-compatible:small",
           WAU_AI_GRADE: "openai-compatible:small",
-          OPENAI_COMPATIBLE_API_KEY: "o",
-          OPENAI_COMPATIBLE_BASE_URL: "https://x.test/v1",
         }),
-      }),
+      ),
     ).toBe(true);
   });
 });

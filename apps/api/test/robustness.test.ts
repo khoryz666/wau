@@ -520,7 +520,12 @@ describe("staying up", () => {
     const h = harness();
     const { db, config } = h.deps;
     db.prepare("INSERT INTO users VALUES ('u', 'e', 'x', 'x', 'free', NULL, 'now')").run();
-    const key = { provider: "anthropic" as const, apiKey: "test-key", baseUrl: null, model: null };
+    const key = {
+      provider: "openai-compatible" as const,
+      apiKey: "test-key",
+      baseUrl: "https://llm.example.com/v1",
+      model: "test-model",
+    };
     saveApiKey(db, config.secret, "u", key, h.clock.now);
     expect(loadApiKey(db, config.secret, "u")?.apiKey).toBe("test-key");
     expect(loadApiKey(db, Buffer.alloc(32, 1), "u")).toBeNull();

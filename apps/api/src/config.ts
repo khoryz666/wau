@@ -13,6 +13,7 @@ import {
   type Provider,
   type ProviderAccess,
 } from "./ai/models.js";
+import { AI_JOBS } from "./ai/registry.js";
 
 export interface Config {
   port: number;
@@ -20,8 +21,8 @@ export interface Config {
   production: boolean;
   /** 32-byte key for encrypting saved API keys. */
   secret: Buffer;
-  /** Model per job type, as provider:model references. Wau is not tied to any vendor. */
-  models: Record<AiJob, ModelRef>;
+  /** Model per job type, as provider:model references. Unset jobs leave hosted AI off. */
+  models: Partial<Record<AiJob, ModelRef>>;
   /** Server credentials per provider, for hosted AI. A provider without a key is unavailable. */
   providers: Partial<Record<Provider, ProviderAccess>>;
   adminToken: string;
@@ -29,9 +30,6 @@ export interface Config {
   trustProxy: boolean;
   webDist: string | null;
 }
-
-/** Used for any job whose WAU_AI_* variable is unset. Any provider:model works; see .env.example. */
-export const DEFAULT_MODEL = "anthropic:claude-opus-5-6";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === "production";
@@ -44,17 +42,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     : // Development only: a fixed derived key so saved keys survive restarts.
       createHash("sha256").update("wau-development-secret").digest();
 
+  const models: Partial<Record<AiJob, ModelRef>> = {};
+  if (env.WAU_AI_MAP) models.map = parseModelRef(env.WAU_AI_MAP);
+  if (env.WAU_AI_BITES) models.bites = parseModelRef(env.WAU_AI_BITES);
+  if (env.WAU_AI_QUIZ) models.quiz = parseModelRef(env.WAU_AI_QUIZ);
+  if (env.WAU_AI_GRADE) models.grade = parseModelRef(env.WAU_AI_GRADE);
+
   return {
     port: Number(env.PORT || 8787),
     dbPath: env.WAU_DB_PATH || "./data/wau.sqlite",
     production,
     secret,
-    models: {
-      map: parseModelRef(env.WAU_AI_MAP || DEFAULT_MODEL),
-      bites: parseModelRef(env.WAU_AI_BITES || DEFAULT_MODEL),
-      quiz: parseModelRef(env.WAU_AI_QUIZ || DEFAULT_MODEL),
-      grade: parseModelRef(env.WAU_AI_GRADE || DEFAULT_MODEL),
-    },
+    models,
     providers: providersFrom(env),
     trustProxy: env.WAU_TRUST_PROXY === "true",
     adminToken: env.WAU_ADMIN_TOKEN ?? "",
@@ -64,8 +63,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
 function providersFrom(env: NodeJS.ProcessEnv): Partial<Record<Provider, ProviderAccess>> {
   const providers: Partial<Record<Provider, ProviderAccess>> = {};
-  if (env.ANTHROPIC_API_KEY)
-    providers.anthropic = { provider: "anthropic", apiKey: env.ANTHROPIC_API_KEY };
   if (env.OPENAI_COMPATIBLE_API_KEY && env.OPENAI_COMPATIBLE_BASE_URL) {
     providers["openai-compatible"] = {
       provider: "openai-compatible",
@@ -76,7 +73,10 @@ function providersFrom(env: NodeJS.ProcessEnv): Partial<Record<Provider, Provide
   return providers;
 }
 
-/** Hosted AI is on only when every job's provider has server credentials. */
+/** Hosted AI is on only when every job has a configured model and its provider has server credentials. */
 export function hostedAvailable(config: Config): boolean {
-  return Object.values(config.models).every((ref) => Boolean(config.providers[ref.provider]));
+  return AI_JOBS.every((job) => {
+    const ref = config.models[job];
+    return Boolean(ref && config.providers[ref.provider]);
+  });
 }

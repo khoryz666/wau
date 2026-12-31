@@ -7,12 +7,12 @@
  * app changes.
  *
  * A model is named by a reference string "provider:model", for example
- * "anthropic:claude-opus-5-6" or "openai-compatible:some-model". The openai-compatible provider
+ * "openai-compatible:some-model". The openai-compatible provider
  * covers every vendor and local server that speaks the widely used chat completions format.
  */
 import type { z } from "zod";
 
-export const PROVIDERS = ["anthropic", "openai-compatible"] as const;
+export const PROVIDERS = ["openai-compatible"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 /** The four kinds of AI work. Each can use a different model. */
@@ -72,7 +72,7 @@ export interface StructuredModel {
 export interface ProviderAccess {
   provider: Provider;
   apiKey: string;
-  /** Required for openai-compatible; ignored by anthropic. */
+  /** Base URL for the openai-compatible endpoint. */
   baseUrl?: string;
   /** How to reach baseUrl; the default is the global fetch. */
   fetch?: typeof fetch;

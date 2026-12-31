@@ -50,12 +50,12 @@ Copy `.env.example` to `.env`. Each kind of job names its model as `provider:mod
 
 | Provider            | Needs                                                     | Works with                                    |
 | ------------------- | --------------------------------------------------------- | --------------------------------------------- |
-| `anthropic`         | `ANTHROPIC_API_KEY`                                       | Claude models                                 |
 | `openai-compatible` | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` | Any hosted or local chat completions endpoint |
 
-Unset jobs use `anthropic:claude-opus-5-6`. It costs far more than a
-small model, so pick a cheaper one for routine jobs. [Research](docs/research.md#ai-cost) has the
-estimates. Students can also save their own key on the Profile screen.
+Hosted AI turns on only when all four `WAU_AI_*` variables and the provider credentials are set;
+otherwise Wau runs in offline draft mode. Pick a smaller model for routine jobs to keep cost down.
+[Research](docs/research.md#ai-cost) has the estimates. Students can also save their own key on the
+Profile screen.
 
 ## Deploy
 

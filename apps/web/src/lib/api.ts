@@ -67,7 +67,7 @@ export interface Usage {
   credits: { allowance: number; spent: number; remaining: number; resetsAt: string };
   builds: { limit: number; used: number; remaining: number; windowDays: number };
 }
-export type Provider = "anthropic" | "openai-compatible";
+export type Provider = "openai-compatible";
 export interface KeyInfo {
   provider: Provider;
   baseUrl: string | null;

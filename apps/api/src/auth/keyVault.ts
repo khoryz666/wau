@@ -7,7 +7,7 @@
  * so the student can recognise what they saved. Any provider is accepted (not bound to one LLM).
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import type { Provider } from "../ai/models.js";
+import { PROVIDERS, type Provider } from "../ai/models.js";
 import type { Db } from "../db/database.js";
 
 export interface SavedKey {
@@ -56,7 +56,7 @@ export function loadApiKey(db: Db, secret: Buffer, userId: string): SavedKey | n
         model: string | null;
       }
     | undefined;
-  if (!row) return null;
+  if (!row || !(PROVIDERS as readonly string[]).includes(row.provider)) return null;
   let apiKey: string;
   try {
     const decipher = createDecipheriv("aes-256-gcm", secret, row.iv);
@@ -76,7 +76,7 @@ export function keyInfo(db: Db, userId: string): KeyInfo | null {
     .get(userId) as
     | { provider: Provider; base_url: string | null; model: string | null; last4: string }
     | undefined;
-  return row
+  return row && (PROVIDERS as readonly string[]).includes(row.provider)
     ? { provider: row.provider, baseUrl: row.base_url, model: row.model, last4: row.last4 }
     : null;
 }

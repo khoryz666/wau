@@ -17,7 +17,7 @@ export function Profile() {
   const { me, refresh, signOut } = useAuth();
   const navigate = useNavigate();
   const [key, setKey] = useState("");
-  const [provider, setProvider] = useState<Provider>("anthropic");
+  const provider: Provider = "openai-compatible";
   const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
   const [keyError, setKeyError] = useState("");
@@ -41,7 +41,7 @@ export function Profile() {
       await api.saveKey({
         provider,
         apiKey: key,
-        baseUrl: provider === "openai-compatible" ? baseUrl : null,
+        baseUrl,
         model: model.trim() || null,
       });
       setKey("");
@@ -139,8 +139,7 @@ export function Profile() {
             {ai.key ? (
               <>
                 <p style={{ marginBottom: 12 }}>
-                  {ai.key.provider === "anthropic" ? "Anthropic" : "OpenAI-compatible"}
-                  {ai.key.model ? `, ${ai.key.model}` : ""}. No credits used.
+                  OpenAI-compatible{ai.key.model ? `, ${ai.key.model}` : ""}. No credits used.
                 </p>
                 <button
                   type="button"
@@ -160,58 +159,28 @@ export function Profile() {
               </>
             ) : (
               <form className="stack" onSubmit={saveKey}>
-                <p className="small muted">No limits. Stored encrypted, never shown again.</p>
-                <div className="field">
-                  <span className="field__label" id="provider-label">
-                    Provider
-                  </span>
-                  <div className="chips" role="radiogroup" aria-labelledby="provider-label">
-                    <button
-                      type="button"
-                      role="radio"
-                      className="chip"
-                      aria-checked={provider === "anthropic"}
-                      onClick={() => setProvider("anthropic")}
-                    >
-                      Anthropic
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      className="chip"
-                      aria-checked={provider === "openai-compatible"}
-                      onClick={() => setProvider("openai-compatible")}
-                    >
-                      Other
-                    </button>
-                  </div>
-                  {provider === "openai-compatible" && (
-                    <span className="hint">Any OpenAI-compatible API.</span>
-                  )}
-                </div>
-                {provider === "openai-compatible" && (
-                  <label className="field">
-                    <span className="field__label">API address</span>
-                    <input
-                      className="input"
-                      type="url"
-                      value={baseUrl}
-                      onChange={(e) => setBaseUrl(e.target.value)}
-                      placeholder="https://api.example.com/v1"
-                      required
-                    />
-                  </label>
-                )}
+                <p className="small muted">
+                  Any OpenAI-compatible API. No limits. Stored encrypted, never shown again.
+                </p>
                 <label className="field">
-                  <span className="field__label">
-                    Model {provider === "anthropic" && <span className="muted">(optional)</span>}
-                  </span>
+                  <span className="field__label">API address</span>
+                  <input
+                    className="input"
+                    type="url"
+                    value={baseUrl}
+                    onChange={(e) => setBaseUrl(e.target.value)}
+                    placeholder="https://api.example.com/v1"
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__label">Model</span>
                   <input
                     className="input"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
                     placeholder="Model name"
-                    required={provider === "openai-compatible"}
+                    required
                     autoComplete="off"
                   />
                 </label>

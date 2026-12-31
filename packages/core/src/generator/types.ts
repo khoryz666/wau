@@ -1,7 +1,7 @@
 /**
  * The contract every content generator fulfils.
  *
- * Intent: the API never knows whether content comes from Claude or from the offline rule-based
+ * Intent: the API never knows whether content comes from an AI model or from the offline rule-based
  * generator. Both implement this interface and both return drafts that are then normalized by
  * schemas.ts. Inputs carry the learner memory explicitly (FR-62) so personalisation cannot be
  * forgotten by a new call site.
