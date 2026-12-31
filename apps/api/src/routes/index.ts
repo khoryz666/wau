@@ -4,6 +4,7 @@
  * Intent: no business rules here. Every route under /api except auth requires a session, and
  * every service re-checks ownership of the ids it is given (NFR-06).
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { HttpBindings } from "@hono/node-server";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -154,8 +155,14 @@ export function apiRoutes(deps: Deps) {
   // Plan changes until a payment gateway is integrated (FR-85). Disabled when no token is set.
   api.post("/admin/plan", async (c) => {
     const token = deps.config.adminToken;
-    if (!token || c.req.header("x-admin-token") !== token)
-      throw new HttpError(403, "Not allowed.", "forbidden");
+    const given = c.req.header("x-admin-token") ?? "";
+    const same =
+      Boolean(token) &&
+      timingSafeEqual(
+        createHash("sha256").update(given).digest(),
+        createHash("sha256").update(token).digest(),
+      );
+    if (!same) throw new HttpError(403, "Not allowed.", "forbidden");
     const input = await body(c, PlanInput);
     return c.json({ user: setPlan(deps, input.email, input.plan, input.expiresAt ?? null) });
   });
@@ -186,7 +193,7 @@ export function apiRoutes(deps: Deps) {
     return c.json({ ok: true });
   });
 
-  // Any provider: Anthropic directly, or any service that speaks the chat completions format.
+  // Any service that speaks the chat completions format.
   api.put("/me/key", async (c) => {
     const input = await body(
       c,
