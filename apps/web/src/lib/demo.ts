@@ -844,7 +844,7 @@ export const demoApi: Api = {
     for (const d of drafts) {
       const q = addQuestion(
         courseId,
-        ranked[Math.min(d.conceptIndex, ranked.length - 1)]!.id,
+        ranked[Math.max(0, Math.min(d.conceptIndex, ranked.length - 1))]!.id,
         normalizeQuestion(d),
       );
       state.examItems.push({ examId: exam.id, questionId: q.id, draft: "" });
