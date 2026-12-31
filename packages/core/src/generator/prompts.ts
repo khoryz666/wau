@@ -10,6 +10,11 @@
  */
 import type { CourseContext, ConceptContext, LearnerMemory } from "./types.js";
 
+/** Neutralise closing XML tags inside untrusted text so user data cannot break out of its wrapper. */
+function escapeTag(tag: string, text: string): string {
+  return text.replace(new RegExp(`</\\s*${tag}\\s*>`, "gi"), `<\\/${tag}>`);
+}
+
 export const SYSTEM_PROMPT = `You write study material for Wau, an app that helps university students understand a course and get ready for its exam.
 
 How Wau teaches:
@@ -42,7 +47,7 @@ export function memoryBlock(memory: LearnerMemory): string {
 }
 
 export function notesBlock(notes: string): string {
-  return `<course_notes>\n${notes}\n</course_notes>`;
+  return `<course_notes>\n${escapeTag("course_notes", notes)}\n</course_notes>`;
 }
 
 export function courseMapPrompt(title: string, kind: string, pastPapers: string): string {
@@ -58,11 +63,11 @@ Return:
   - sourceRef: the heading or section in the notes it comes from.
   - keyTerms: 2 to 5 terms an exam answer about it would use.
 
-${pastPapers ? `Past papers, to see which concepts the exam cares about:\n<past_papers>\n${pastPapers}\n</past_papers>` : "There are no past papers yet."}`;
+${pastPapers ? `Past papers, to see which concepts the exam cares about:\n<past_papers>\n${escapeTag("past_papers", pastPapers)}\n</past_papers>` : "There are no past papers yet."}`;
 }
 
 export function conceptBlock(concept: ConceptContext): string {
-  return `<concept>\nTitle: ${concept.title}\nWhy it matters: ${concept.whyItMatters}\n<excerpt>\n${concept.excerpt}\n</excerpt>\n</concept>`;
+  return `<concept>\nTitle: ${escapeTag("concept", concept.title)}\nWhy it matters: ${escapeTag("concept", concept.whyItMatters)}\n<excerpt>\n${escapeTag("concept", escapeTag("excerpt", concept.excerpt))}\n</excerpt>\n</concept>`;
 }
 
 export function bitePrompt(
@@ -94,7 +99,7 @@ export function questionsPrompt(
 Course: "${course.title}".
 
 Concepts (refer to them by index):
-${concepts.map((c, i) => `[${i}] ${c.title}: ${c.whyItMatters}\n<excerpt>\n${c.excerpt.slice(0, 1200)}\n</excerpt>`).join("\n")}
+${concepts.map((c, i) => `[${i}] ${c.title}: ${c.whyItMatters}\n<excerpt>\n${escapeTag("excerpt", c.excerpt.slice(0, 1200))}\n</excerpt>`).join("\n")}
 
 Write ${count} exam questions spread across the concepts, weighted toward earlier indexes (they matter more). Allowed types: ${types.join(", ")}.
 - mcq: exactly 4 options, the answer copied exactly from one option, distractors based on real misconceptions.
@@ -102,7 +107,7 @@ Write ${count} exam questions spread across the concepts, weighted toward earlie
 - cloze: a sentence with "_____" for one missing word or phrase; answer is the missing text.
 - translate: a sentence to translate; answer is a good translation; rubric lists what must be right.
 Every question has a one-sentence explanation.
-${styleSample ? `Match the style, depth and wording of these past paper questions:\n<past_papers>\n${styleSample}\n</past_papers>` : ""}`;
+${styleSample ? `Match the style, depth and wording of these past paper questions:\n<past_papers>\n${escapeTag("past_papers", styleSample)}\n</past_papers>` : ""}`;
 }
 
 export function gradePrompt(
@@ -118,7 +123,7 @@ Model answer: ${question.answer}
 Rubric: ${question.rubric.join("; ") || "use the model answer"}
 
 <student_answer>
-${response}
+${escapeTag("student_answer", response)}
 </student_answer>
 
 Return score from 0 to 1 (partial credit allowed), feedback in one or two short sentences that tell the student what to change, and misconception: the specific wrong idea behind a weak answer in one sentence, or null if the answer is good or simply incomplete without a wrong idea.`;
@@ -129,7 +134,7 @@ export function teachbackPrompt(concept: ConceptContext, explanation: string): s
 
 The student explained this concept in their own words:
 <student_explanation>
-${explanation}
+${escapeTag("student_explanation", explanation)}
 </student_explanation>
 
 Score it from 0 to 10 for accuracy and completeness against the excerpt. List up to 5 missing or wrong points, each in a few words. Give one sentence of feedback that starts with what they got right.`;
@@ -143,7 +148,10 @@ export function fixPrompt(
   return `${memoryBlock(course.memory)}
 ${conceptBlock(concept)}
 
-The student showed this misconception: ${misconception}
+The student showed this misconception:
+<misconception>
+${escapeTag("misconception", misconception)}
+</misconception>
 
 Return:
 - explanation: at most 80 words. Name the wrong idea, show why it is wrong with a concrete example, then state the right idea.
